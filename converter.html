@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YAML / LRC → TTML Converter</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #0c0c0c;
+      --surface: #141414;
+      --border: #262626;
+      --text: #f5f5f5;
+      --muted: #8a8a8a;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --ok: #4ade80;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 14px;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { font-size: 1.1rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.7rem;
+      font-family: ui-monospace, monospace;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-transform: uppercase;
+    }
+    .stats { font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, monospace; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      flex: 1;
+      padding: 9px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    textarea, pre {
+      width: 100%;
+      min-height: 36vh;
+      max-height: 55vh;
+      background: var(--bg);
+      color: #eaeaea;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      margin: 0;
+      overflow: auto;
+      resize: vertical;
+      white-space: pre;
+    }
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row.nowrap { flex-wrap: nowrap; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: var(--muted); }
+    input[type="text"], input[type="number"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      width: 100%;
+    }
+    input[type="number"] { font-family: ui-monospace, monospace; }
+    .nudges { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    button.small { padding: 7px 4px; font-size: 0.74rem; font-family: ui-monospace, monospace; }
+    .actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+    .check-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+    .check-row label { flex-direction: row; align-items: center; gap: 6px; cursor: pointer; }
+    .line-list { max-height: 45vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .line-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .line-text { font-size: 0.84rem; color: var(--text); }
+    .line-tr { font-size: 0.76rem; color: var(--muted); font-style: italic; }
+    .line-times { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+    .line-times input { padding: 6px 8px; font-size: 0.78rem; }
+    #timingPreview {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+      padding-top: 2px;
+    }
+    #status { font-size: 0.82rem; min-height: 1.2em; color: var(--muted); }
+    #status.ok { color: var(--ok); }
+    #status.err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>YAML / LRC → TTML</h1>
+      <div class="header-right">
+        <span class="badge" id="formatBadge">AUTO</span>
+        <div class="stats" id="stats">0 lines • 0 words</div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="input" onclick="switchTab('input')">Input</button>
+      <button class="tab" data-tab="lines" onclick="switchTab('lines')">Lines Timing</button>
+      <button class="tab" data-tab="preview" onclick="switchTab('preview')">TTML Preview</button>
+    </div>
+
+    <div class="card" id="panel-input">
+      <div class="row nowrap">
+        <button style="flex:1" onclick="document.getElementById('fileInput').click()">Load .yaml / .lrc File</button>
+        <button onclick="clearInput()">Clear</button>
+        <input type="file" id="fileInput" accept=".yaml,.yml,.lrc,.txt" class="hidden" onchange="loadFile(event)">
+      </div>
+      <textarea id="rawInput" placeholder="Paste YAML or Extended LRC ([start-end]<start-end>word + [tr]...) here..." oninput="onInputChange()"></textarea>
+    </div>
+
+    <div class="card hidden" id="panel-lines">
+      <div class="row" style="justify-content:space-between;">
+        <span style="font-size:0.78rem;color:var(--muted);">Tweak individual line start/end (ms). Edits shift relatively with global timing.</span>
+        <button class="small" style="padding:5px 10px;" onclick="resetLineOverrides()">Reset Edits</button>
+      </div>
+      <div class="line-list" id="lineList"></div>
+    </div>
+
+    <div class="card hidden" id="panel-preview">
+      <pre id="ttmlPreview"></pre>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <span style="font-size:0.82rem;font-weight:600;">Global Timing Offset (ms)</span>
+        <button class="small" style="padding:4px 10px;" onclick="resetTiming()">Reset Timing</button>
+      </div>
+      <div class="grid2">
+        <label>Offset (ms)
+          <input type="number" id="offsetMs" value="0" step="10" oninput="onSettingsChange()">
+        </label>
+        <label>Speed Multiplier
+          <input type="number" id="speedMult" value="1.000" step="0.005" min="0.5" max="2.0" oninput="onSettingsChange()">
+        </label>
+      </div>
+      <div class="nudges">
+        <button class="small" onclick="nudge(-500)">-500</button>
+        <button class="small" onclick="nudge(-100)">-100</button>
+        <button class="small" onclick="nudge(-50)">-50</button>
+        <button class="small" onclick="nudge(50)">+50</button>
+        <button class="small" onclick="nudge(100)">+100</button>
+        <button class="small" onclick="nudge(500)">+500</button>
+      </div>
+      <div id="timingPreview">No lines loaded</div>
+      <div class="grid2">
+        <label>Timing Mode
+          <select id="timingMode" onchange="onSettingsChange()">
+            <option value="Word">Word-synced</option>
+            <option value="Line">Line-synced only</option>
+          </select>
+        </label>
+        <label>Precision
+          <select id="precision" onchange="onSettingsChange()">
+            <option value="3">Milliseconds (.000)</option>
+            <option value="2">Centiseconds (.00)</option>
+          </select>
+        </label>
+      </div>
+      <div class="check-row">
+        <label><input type="checkbox" id="autoFix" checked onchange="onSettingsChange()"> Auto-fix overlaps &amp; clamp ≥ 0</label>
+        <label><input type="checkbox" id="includeItunesKey" checked onchange="onSettingsChange()"> Include itunes:key</label>
+        <label><input type="checkbox" id="includeTranslations" checked onchange="onSettingsChange()"> Include [tr] translations</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <span style="font-size:0.82rem;font-weight:600;">Metadata Override</span>
+      <div class="grid2">
+        <label>Title <input type="text" id="metaTitle" oninput="onMetaChange()"></label>
+        <label>Artist <input type="text" id="metaArtist" oninput="onMetaChange()"></label>
+        <label>Language <input type="text" id="metaLang" placeholder="tl" oninput="onMetaChange()"></label>
+        <label>Translation Lang <input type="text" id="metaTrLang" placeholder="en" value="en" oninput="onMetaChange()"></label>
+      </div>
+      <label>Duration (ms) <input type="number" id="metaDur" min="0" step="100" oninput="onMetaChange()"></label>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="downloadTtml()">Download .ttml</button>
+      <button onclick="copyTtml()">Copy TTML</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "yaml_lrc_to_ttml_state_v3";
+    let parsed = { format: "AUTO", meta: {}, lines: [] };
+    let lineOverrides = {}; // idx -> { startDelta, endDelta }
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = type;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+      ["input", "lines", "preview"].forEach(p => {
+        document.getElementById("panel-" + p).classList.toggle("hidden", p !== name);
+      });
+      if (name === "lines") renderLineEditor();
+      if (name === "preview") updatePreview();
+    }
+
+    function unquote(s) {
+      s = s.trim();
+      if (s.startsWith("'") && s.endsWith("'")) return s.slice(1, -1).replace(/''/g, "'");
+      if (s.startsWith('"') && s.endsWith('"')) return s.slice(1, -1).replace(/\\"/g, '"');
+      return s;
+    }
+
+    function escXml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function parseTs(ts) {
+      // Supports MM:SS.mmm, MM:SS.mm, HH:MM:SS.mmm
+      const parts = ts.trim().split(":");
+      let h = 0, m = 0, sStr = "0";
+      if (parts.length === 3) {
+        h = parseInt(parts[0], 10) || 0;
+        m = parseInt(parts[1], 10) || 0;
+        sStr = parts[2];
+      } else {
+        m = parseInt(parts[0], 10) || 0;
+        sStr = parts[1] || "0";
+      }
+      const [secStr, fracStr = "0"] = sStr.split(".");
+      const sec = parseInt(secStr, 10) || 0;
+      const ms = parseInt(fracStr.padEnd(3, "0").slice(0, 3), 10) || 0;
+      return ((h * 3600) + (m * 60) + sec) * 1000 + ms;
+    }
+
+    function fmt(ms) {
+      const prec = parseInt(document.getElementById("precision").value, 10) || 3;
+      ms = Math.max(0, Math.round(ms));
+      const totalSec = Math.floor(ms / 1000);
+      const frac = prec === 2 ? Math.floor((ms % 1000) / 10) : (ms % 1000);
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      const hr = Math.floor(min / 60);
+      const p = (n, l = 2) => String(n).padStart(l, "0");
+      const fracStr = p(frac, prec);
+      return hr > 0 ? `${p(hr)}:${p(min % 60)}:${p(sec)}.${fracStr}` : `${p(min)}:${p(sec)}.${fracStr}`;
+    }
+
+    function detectFormat(text) {
+      const t = text.trim();
+      if (!t) return "AUTO";
+      if (/^\[(?:\d+:)?\d+:\d+(?:\.\d+)?(?:\s*-\s*(?:\d+:)?\d+:\d+(?:\.\d+)?)?\]/m.test(t)) return "LRC";
+      if (/^lines:/m.test(t) || /^metadata:/m.test(t)) return "YAML";
+      return "AUTO";
+    }
+
+    function parseLyricsYaml(text) {
+      const meta = { title: "", artist: "", duration_ms: 0, language: "en" };
+      const lines = [];
+      let section = "";
+      let curLine = null;
+      let curWord = null;
+      let inWords = false;
+
+      for (const raw of text.split(/\r?\n/)) {
+        if (!raw.trim()) continue;
+        if (/^plain:/.test(raw)) break;
+        if (/^metadata:/.test(raw)) { section = "meta"; continue; }
+        if (/^lines:/.test(raw)) { section = "lines"; continue; }
+
+        if (section === "meta") {
+          const m = raw.match(/^\s+(title|artist|duration_ms|language):\s*(.*)$/);
+          if (m) meta[m[1]] = m[1] === "duration_ms" ? (parseInt(m[2], 10) || 0) : unquote(m[2]);
+        } else if (section === "lines") {
+          if (/^- text:\s*(.*)$/.test(raw)) {
+            curLine = { text: unquote(RegExp.$1), start_ms: 0, end_ms: 0, words: [], translation: "" };
+            lines.push(curLine);
+            inWords = false;
+            curWord = null;
+          } else if (curLine && /^\s{2}start_ms:\s*(-?\d+)/.test(raw)) {
+            curLine.start_ms = parseInt(RegExp.$1, 10);
+          } else if (curLine && /^\s{2}end_ms:\s*(-?\d+)/.test(raw)) {
+            curLine.end_ms = parseInt(RegExp.$1, 10);
+          } else if (curLine && /^\s{2}words:/.test(raw)) {
+            inWords = true;
+          } else if (inWords && /^\s{2}-\s+text:\s*(.*)$/.test(raw)) {
+            curWord = { text: unquote(RegExp.$1), start_ms: 0, end_ms: null };
+            curLine.words.push(curWord);
+          } else if (inWords && curWord && /^\s{4}start_ms:\s*(-?\d+)/.test(raw)) {
+            curWord.start_ms = parseInt(RegExp.$1, 10);
+          } else if (inWords && curWord && /^\s{4}end_ms:\s*(-?\d+)/.test(raw)) {
+            curWord.end_ms = parseInt(RegExp.$1, 10);
+          }
+        }
+      }
+      return { format: "YAML", meta, lines };
+    }
+
+    function parseExtendedLrc(text) {
+      const meta = { title: "", artist: "", duration_ms: 0, language: "tl" };
+      const lines = [];
+      let lastLine = null;
+
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trimEnd();
+        if (!line.trim()) continue;
+        if (line.startsWith("[tr-lrc]")) continue;
+
+        if (line.startsWith("[tr]")) {
+          if (lastLine) lastLine.translation = line.slice(4).trim();
+          continue;
+        }
+
+        // Metadata tags like [ti:...], [ar:...], [length:...]
+        const metaMatch = line.match(/^\[(ti|ar|al|la|length):(.*)\]$/i);
+        if (metaMatch) {
+          const key = metaMatch[1].toLowerCase();
+          const val = metaMatch[2].trim();
+          if (key === "ti") meta.title = val;
+          else if (key === "ar") meta.artist = val;
+          else if (key === "la") meta.language = val;
+          else if (key === "length") meta.duration_ms = parseTs(val);
+          continue;
+        }
+
+        // Extended LRC line: [start-end]<start-end>word ... OR standard [start]text
+        const lm = line.match(/^\[((?:\d+:)?\d+:\d+(?:\.\d+)?)(?:\s*-\s*((?:\d+:)?\d+:\d+(?:\.\d+)?))?\](.*)$/);
+        if (!lm) continue;
+
+        const lStart = parseTs(lm[1]);
+        const lEnd = lm[2] ? parseTs(lm[2]) : null;
+        const body = lm[3];
+
+        const words = [];
+        // Match <start-end>text until next <timestamp or end of line
+        const wRe = /<((?:\d+:)?\d+:\d+(?:\.\d+)?)(?:\s*-\s*((?:\d+:)?\d+:\d+(?:\.\d+)?))?>([^<]*)/g;
+        let wm;
+        while ((wm = wRe.exec(body)) !== null) {
+          words.push({
+            text: wm[3],
+            start_ms: parseTs(wm[1]),
+            end_ms: wm[2] ? parseTs(wm[2]) : null
+          });
+        }
+
+        const plainText = words.length ? words.map(w => w.text).join("").trim() : body.trim();
+        lastLine = {
+          text: plainText,
+          start_ms: lStart,
+          end_ms: lEnd !== null ? lEnd : lStart,
+          _hasEnd: lEnd !== null,
+          words,
+          translation: ""
+        };
+        lines.push(lastLine);
+      }
+
+      // Infer missing end_ms for standard LRC lines
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i]._hasEnd) {
+          lines[i].end_ms = i + 1 < lines.length ? lines[i + 1].start_ms : lines[i].start_ms + 4000;
+        }
+        delete lines[i]._hasEnd;
+      }
+
+      return { format: "LRC", meta, lines };
+    }
+
+    function parseInput(text) {
+      const fmtType = detectFormat(text);
+      if (fmtType === "LRC") return parseExtendedLrc(text);
+      if (fmtType === "YAML") return parseLyricsYaml(text);
+      return { format: "AUTO", meta: {}, lines: [] };
+    }
+
+    function applyTransform(rawMs, lineIdx = null) {
+      const offset = parseFloat(document.getElementById("offsetMs").value) || 0;
+      const speed = parseFloat(document.getElementById("speedMult").value) || 1;
+      const ov = lineIdx !== null ? lineOverrides[lineIdx] : null;
+      const extra = ov ? (ov.startDelta || 0) : 0;
+      return Math.round(rawMs * speed + offset + extra);
+    }
+
+    function getComputedLines() {
+      const autoFix = document.getElementById("autoFix").checked;
+      return parsed.lines.map((line, idx) => {
+        const ov = lineOverrides[idx] || {};
+        let lStart = applyTransform(line.start_ms, idx);
+        let lEnd = applyTransform(line.end_ms, idx) + (ov.endDelta || 0);
+        if (autoFix) {
+          lStart = Math.max(0, lStart);
+          lEnd = Math.max(lStart, lEnd);
+        }
+        const words = line.words.map(w => {
+          let ws = applyTransform(w.start_ms, idx);
+          let we = w.end_ms !== null && w.end_ms !== undefined
+            ? applyTransform(w.end_ms, idx) + (ov.endDelta || 0)
+            : null;
+          if (autoFix) {
+            ws = Math.max(lStart, Math.min(lEnd, ws));
+            if (we !== null) we = Math.max(ws, Math.min(lEnd, we));
+          }
+          return { text: w.text, start_ms: ws, end_ms: we };
+        });
+        for (let i = 0; i < words.length; i++) {
+          if (autoFix && i > 0 && words[i].start_ms < words[i - 1].start_ms) {
+            words[i].start_ms = words[i - 1].start_ms;
+          }
+          if (words[i].end_ms === null) {
+            words[i].end_ms = i + 1 < words.length ? words[i + 1].start_ms : lEnd;
+          }
+          if (autoFix) {
+            words[i].end_ms = Math.max(words[i].start_ms, Math.min(lEnd, words[i].end_ms));
+          }
+        }
+        return { text: line.text, start_ms: lStart, end_ms: lEnd, words, translation: line.translation || "" };
+      });
+    }
+
+    function buildTtml() {
+      const lines = getComputedLines();
+      if (!lines.length) throw new Error("No lyrics lines found. Paste YAML or Extended LRC.");
+
+      const mode = document.getElementById("timingMode").value;
+      const useKey = document.getElementById("includeItunesKey").checked;
+      const useTr = document.getElementById("includeTranslations").checked;
+      const title = document.getElementById("metaTitle").value.trim() || parsed.meta.title || "";
+      const artist = document.getElementById("metaArtist").value.trim() || parsed.meta.artist || "";
+      const lang = document.getElementById("metaLang").value.trim() || parsed.meta.language || "en";
+      const trLang = document.getElementById("metaTrLang").value.trim() || "en";
+      const customDur = parseInt(document.getElementById("metaDur").value, 10);
+      const speed = parseFloat(document.getElementById("speedMult").value) || 1;
+      const offset = parseFloat(document.getElementById("offsetMs").value) || 0;
+      const rawDur = !isNaN(customDur) && customDur > 0
+        ? Math.round(customDur * speed + offset)
+        : (parsed.meta.duration_ms ? Math.round(parsed.meta.duration_ms * speed + offset) : lines[lines.length - 1].end_ms);
+      const dur = Math.max(rawDur, lines[lines.length - 1].end_ms);
+
+      const trEntries = [];
+      const bodyLines = lines.map((line, idx) => {
+        const key = `L${idx + 1}`;
+        const keyAttr = (useKey || (useTr && line.translation)) ? ` itunes:key="${key}"` : "";
+        if (useTr && line.translation) {
+          trEntries.push(`          <text for="${key}">${escXml(line.translation)}</text>`);
+        }
+        if (mode === "Line" || !line.words.length) {
+          return `      <p begin="${fmt(line.start_ms)}" end="${fmt(line.end_ms)}"${keyAttr}>${escXml(line.text)}</p>`;
+        }
+        const spans = line.words.map(w => {
+          const trail = w.text.endsWith(" ") ? " " : "";
+          const lead = w.text.startsWith(" ") ? " " : "";
+          const core = w.text.trim();
+          if (!core) return w.text;
+          return `${lead}<span begin="${fmt(w.start_ms)}" end="${fmt(w.end_ms)}">${escXml(core)}</span>${trail}`;
+        }).join("");
+        return `      <p begin="${fmt(line.start_ms)}" end="${fmt(line.end_ms)}"${keyAttr}>${spans}</p>`;
+      }).join("\n");
+
+      const iTunesBlock = trEntries.length ? `
+    <iTunesMetadata xmlns="http://music.apple.com/lyric-ttml-internal">
+      <translations>
+        <translation type="subtitle" xml:lang="${escXml(trLang)}">
+${trEntries.join("\n")}
+        </translation>
+      </translations>
+    </iTunesMetadata>` : "";
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml"
+    xmlns:itunes="http://music.apple.com/lyric-ttml-internal"
+    xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
+    itunes:timing="${mode}"
+    xml:lang="${escXml(lang)}">
+  <head>
+    <metadata>
+      <ttm:title>${escXml(title)}</ttm:title>
+      <ttm:agent type="person" xml:id="v1">
+        <ttm:name type="full">${escXml(artist)}</ttm:name>
+      </ttm:agent>
+    </metadata>${iTunesBlock}
+  </head>
+  <body dur="${fmt(dur)}">
+    <div begin="${fmt(lines[0].start_ms)}" end="${fmt(dur)}">
+${bodyLines}
+    </div>
+  </body>
+</tt>
+`;
+      const filename = (title || "lyrics").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") + ".ttml";
+      return { xml, filename };
+    }
+
+    function updateStats() {
+      const words = parsed.lines.reduce((acc, l) => acc + l.words.length, 0);
+      const trs = parsed.lines.filter(l => l.translation).length;
+      document.getElementById("formatBadge").textContent = parsed.format;
+      document.getElementById("stats").textContent = trs
+        ? `${parsed.lines.length} lines • ${words} words • ${trs} tr`
+        : `${parsed.lines.length} lines • ${words} words`;
+    }
+
+    function updateTimingPreview() {
+      const tp = document.getElementById("timingPreview");
+      if (!parsed.lines.length) {
+        tp.textContent = "No lines loaded";
+        return;
+      }
+      const lines = getComputedLines();
+      const raw0 = parsed.lines[0].start_ms;
+      const new0 = lines[0].start_ms;
+      const delta = new0 - raw0;
+      const sign = delta >= 0 ? "+" : "";
+      const clampedNote = (document.getElementById("autoFix").checked && applyTransform(raw0, 0) < 0)
+        ? " (clamped to 0)"
+        : "";
+      tp.textContent = `Line 1: ${fmt(raw0)} → ${fmt(new0)} (${sign}${delta} ms)${clampedNote}`;
+    }
+
+    function syncMetaFields(force = false) {
+      const setIf = (id, val) => {
+        const el = document.getElementById(id);
+        if (force || !el.value) el.value = val ?? "";
+      };
+      setIf("metaTitle", parsed.meta.title);
+      setIf("metaArtist", parsed.meta.artist);
+      setIf("metaLang", parsed.meta.language || "en");
+      if (force || !document.getElementById("metaDur").value) {
+        document.getElementById("metaDur").value = parsed.meta.duration_ms || "";
+      }
+    }
+
+    function renderLineEditor() {
+      const container = document.getElementById("lineList");
+      container.innerHTML = "";
+      if (!parsed.lines.length) {
+        container.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);">Paste or load YAML / LRC first.</div>`;
+        return;
+      }
+      const computed = getComputedLines();
+      computed.forEach((line, idx) => {
+        const item = document.createElement("div");
+        item.className = "line-item";
+        const trHtml = line.translation ? `<div class="line-tr">${escXml(line.translation)}</div>` : "";
+        item.innerHTML = `
+          <div class="line-text"><span style="color:var(--muted);font-family:monospace;">#${idx + 1}</span> ${escXml(line.text)}</div>
+          ${trHtml}
+          <div class="line-times">
+            <input type="number" step="50" value="${line.start_ms}" title="Start (ms)" onchange="setLineStart(${idx}, this.value)">
+            <input type="number" step="50" value="${line.end_ms}" title="End (ms)" onchange="setLineEnd(${idx}, this.value)">
+            <span style="font-family:monospace;font-size:0.72rem;color:var(--muted);">${fmt(line.start_ms)}</span>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function setLineStart(idx, newVal) {
+      const target = parseInt(newVal, 10) || 0;
+      const base = applyTransform(parsed.lines[idx].start_ms, null);
+      lineOverrides[idx] = lineOverrides[idx] || {};
+      lineOverrides[idx].startDelta = target - base;
+      saveState();
+      updateTimingPreview();
+      updatePreview();
+      renderLineEditor();
+    }
+
+    function setLineEnd(idx, newVal) {
+      const target = parseInt(newVal, 10) || 0;
+      const base = applyTransform(parsed.lines[idx].end_ms, idx);
+      lineOverrides[idx] = lineOverrides[idx] || {};
+      lineOverrides[idx].endDelta = target - base;
+      saveState();
+      updatePreview();
+      renderLineEditor();
+    }
+
+    function resetLineOverrides() {
+      lineOverrides = {};
+      saveState();
+      updateTimingPreview();
+      renderLineEditor();
+      updatePreview();
+      setStatus("Reset all per-line edits.", "ok");
+    }
+
+    function updatePreview() {
+      try {
+        document.getElementById("ttmlPreview").textContent = buildTtml().xml;
+      } catch (e) {
+        document.getElementById("ttmlPreview").textContent = e.message;
+      }
+    }
+
+    function onInputChange(forceMeta = false) {
+      parsed = parseInput(document.getElementById("rawInput").value);
+      syncMetaFields(forceMeta);
+      updateStats();
+      updateTimingPreview();
+      saveState();
+      if (!document.getElementById("panel-lines").classList.contains("hidden")) renderLineEditor();
+      if (!document.getElementById("panel-preview").classList.contains("hidden")) updatePreview();
+    }
+
+    function onSettingsChange() {
+      saveState();
+      updateTimingPreview();
+      if (!document.getElementById("panel-lines").classList.contains("hidden")) renderLineEditor();
+      if (!document.getElementById("panel-preview").classList.contains("hidden")) updatePreview();
+    }
+
+    function onMetaChange() {
+      saveState();
+      if (!document.getElementById("panel-preview").classList.contains("hidden")) updatePreview();
+    }
+
+    function nudge(delta) {
+      const el = document.getElementById("offsetMs");
+      el.value = (parseInt(el.value, 10) || 0) + delta;
+      onSettingsChange();
+    }
+
+    function resetTiming() {
+      document.getElementById("offsetMs").value = 0;
+      document.getElementById("speedMult").value = "1.000";
+      lineOverrides = {};
+      onSettingsChange();
+      setStatus("Timing reset.", "ok");
+    }
+
+    function clearInput() {
+      document.getElementById("rawInput").value = "";
+      lineOverrides = {};
+      ["metaTitle", "metaArtist", "metaLang", "metaDur"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("metaTrLang").value = "en";
+      onInputChange(true);
+      setStatus("Cleared.");
+    }
+
+    function loadFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        lineOverrides = {};
+        document.getElementById("rawInput").value = reader.result;
+        onInputChange(true);
+        setStatus(`Loaded ${file.name} (${parsed.format})`, "ok");
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function downloadTtml() {
+      try {
+        const { xml, filename } = buildTtml();
+        const blob = new Blob([xml], { type: "application/ttml+xml" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        setStatus(`Downloaded ${filename}`, "ok");
+      } catch (e) {
+        setStatus(e.message, "err");
+      }
+    }
+
+    async function copyTtml() {
+      try {
+        const { xml } = buildTtml();
+        await navigator.clipboard.writeText(xml);
+        setStatus("Copied TTML to clipboard.", "ok");
+      } catch (e) {
+        setStatus(e.message, "err");
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          raw: document.getElementById("rawInput").value,
+          offsetMs: document.getElementById("offsetMs").value,
+          speedMult: document.getElementById("speedMult").value,
+          timingMode: document.getElementById("timingMode").value,
+          precision: document.getElementById("precision").value,
+          autoFix: document.getElementById("autoFix").checked,
+          includeItunesKey: document.getElementById("includeItunesKey").checked,
+          includeTranslations: document.getElementById("includeTranslations").checked,
+          metaTitle: document.getElementById("metaTitle").value,
+          metaArtist: document.getElementById("metaArtist").value,
+          metaLang: document.getElementById("metaLang").value,
+          metaTrLang: document.getElementById("metaTrLang").value,
+          metaDur: document.getElementById("metaDur").value,
+          lineOverrides
+        }));
+      } catch {}
+    }
+
+    function restoreState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!s) return;
+        document.getElementById("rawInput").value = s.raw || "";
+        if (s.offsetMs !== undefined) document.getElementById("offsetMs").value = s.offsetMs;
+        if (s.speedMult !== undefined) document.getElementById("speedMult").value = s.speedMult;
+        if (s.timingMode) document.getElementById("timingMode").value = s.timingMode;
+        if (s.precision) document.getElementById("precision").value = s.precision;
+        if (s.autoFix !== undefined) document.getElementById("autoFix").checked = s.autoFix;
+        if (s.includeItunesKey !== undefined) document.getElementById("includeItunesKey").checked = s.includeItunesKey;
+        if (s.includeTranslations !== undefined) document.getElementById("includeTranslations").checked = s.includeTranslations;
+        lineOverrides = s.lineOverrides || {};
+        onInputChange(false);
+        if (s.metaTitle !== undefined) document.getElementById("metaTitle").value = s.metaTitle;
+        if (s.metaArtist !== undefined) document.getElementById("metaArtist").value = s.metaArtist;
+        if (s.metaLang !== undefined) document.getElementById("metaLang").value = s.metaLang;
+        if (s.metaTrLang !== undefined) document.getElementById("metaTrLang").value = s.metaTrLang;
+        if (s.metaDur !== undefined) document.getElementById("metaDur").value = s.metaDur;
+      } catch {}
+    }
+
+    restoreState();
+  </script>
+</body>
+</html>
