@@ -554,6 +554,7 @@
     display: inline-block;
     margin-right: 0.22em;
   }
+  .k-curr .kw.join { margin-right: 0; }
   .k-curr .kw.done { color: rgba(238,241,247,0.92); }
   .k-curr .kw.now {
     color: #fff;
@@ -1403,6 +1404,39 @@ function sungLength(text) {
   }
   return Math.max(1, n);
 }
+function joinWords(words) {
+  if (!words || !words.length) return '';
+  let out = '';
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const t = (w.text || '').trim();
+    if (!t) continue;
+    out += t;
+    if (i < words.length - 1 && !w.joinNext) out += ' ';
+  }
+  return out;
+}
+function mergeSyllablesToWords(words) {
+  if (!words || !words.length) return [];
+  const merged = [];
+  let cur = null;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const t = (w.text || '').trim();
+    if (!t) continue;
+    if (!cur) {
+      cur = { text: t, start_ms: w.start_ms, end_ms: w.end_ms };
+    } else {
+      cur.text += t;
+      cur.end_ms = w.end_ms ?? cur.end_ms;
+    }
+    if (!w.joinNext || i === words.length - 1) {
+      merged.push(cur);
+      cur = null;
+    }
+  }
+  return merged;
+}
 
 function detectFormat(text) {
   const t = (text || '').trim();
@@ -1443,12 +1477,26 @@ function parseTtmlDoc(text) {
     let lEnd = parseTsMs(p.getAttribute('end'));
     const spans = Array.from(p.getElementsByTagNameNS('*', 'span'))
       .filter(sp => (sp.textContent || '').trim() && sp.getAttribute('begin'));
-    const words = spans.map(sp => {
+    const words = spans.map((sp, si) => {
       const ws = parseTsMs(sp.getAttribute('begin')) ?? 0;
       const we = sp.getAttribute('end') ? parseTsMs(sp.getAttribute('end')) : null;
-      return { text: sp.textContent.trim(), start_ms: ws, end_ms: we };
+      let joinNext = false;
+      if (si < spans.length - 1) {
+        const nextSp = spans[si + 1];
+        let between = '';
+        let n = sp.nextSibling;
+        while (n && n !== nextSp) {
+          if (n.nodeType === 3) between += n.textContent || '';
+          else if (n.nodeType === 1 && n.contains(nextSp)) break;
+          n = n.nextSibling;
+        }
+        if (!/\s/.test(between) && !/\s$/.test(sp.textContent || '') && !/^\s/.test(nextSp.textContent || '')) {
+          joinNext = true;
+        }
+      }
+      return { text: sp.textContent.trim(), start_ms: ws, end_ms: we, ...(joinNext ? { joinNext: true } : {}) };
     });
-    const plain = words.length ? words.map(w => w.text).join(' ') : (p.textContent || '').replace(/\s+/g, ' ').trim();
+    const plain = words.length ? joinWords(words) : (p.textContent || '').replace(/\s+/g, ' ').trim();
     if (!plain) return;
     if (lStart === null) lStart = words.length ? words[0].start_ms : 0;
     if (lEnd === null) lEnd = words.length ? (words[words.length-1].end_ms ?? words[words.length-1].start_ms + 1000) : lStart + 3000;
@@ -1544,12 +1592,16 @@ function parseLrcOrMochy(text) {
     const words = [];
     const wRe = /<((?:\d+:)?\d+:\d+(?:\.\d+)?)(?:\s*-\s*((?:\d+:)?\d+:\d+(?:\.\d+)?))?>([^<]*)/g;
     let wm;
+    const rawTokens = [];
     while ((wm = wRe.exec(body)) !== null) {
-      const txt = wm[3].trim();
-      if (!txt) continue;
-      words.push({ text: txt, start_ms: parseTsMs(wm[1]) ?? lStart, end_ms: wm[2] ? parseTsMs(wm[2]) : null });
+      if (!wm[3].trim()) continue;
+      rawTokens.push({ raw: wm[3], start_ms: parseTsMs(wm[1]) ?? lStart, end_ms: wm[2] ? parseTsMs(wm[2]) : null });
     }
-    const plain = words.length ? words.map(w => w.text).join(' ') : body.trim();
+    rawTokens.forEach((tok, ti) => {
+      const joinNext = ti < rawTokens.length - 1 && !/\s$/.test(tok.raw) && !/^\s/.test(rawTokens[ti + 1].raw);
+      words.push({ text: tok.raw.trim(), start_ms: tok.start_ms, end_ms: tok.end_ms, ...(joinNext ? { joinNext: true } : {}) });
+    });
+    const plain = words.length ? joinWords(words) : body.trim();
     lastLine = { text: plain, start_ms: lStart, end_ms: lEnd !== null ? lEnd : lStart, _hasEnd: lEnd !== null, words, translation: '', agent, isBg };
     lines.push(lastLine);
   }
@@ -1571,13 +1623,26 @@ function parseJsonLyrics(text) {
       const s = it.time ?? it.start_ms ?? it.startMs ?? 0;
       const d = it.duration ?? 3000;
       const e = it.end_ms ?? it.endMs ?? (s + d);
-      const words = (it.syllabus || it.words || []).map(w => ({
-        text: (w.text || '').trim(),
-        start_ms: w.time ?? w.start_ms ?? s,
-        end_ms: w.end_ms ?? ((w.time ?? s) + (w.duration ?? 300)),
-      })).filter(w => w.text);
+      const rawArr = (it.syllabus || it.syllables || it.words || []).filter(w => w && String(w.text || '').trim());
+      const words = rawArr.map((w, wi) => {
+        const rawText = String(w.text || '');
+        const nextRaw = wi < rawArr.length - 1 ? String(rawArr[wi + 1].text || '') : '';
+        const isLast = wi === rawArr.length - 1;
+        // LyricsPlus marks mid-word syllables by omitting trailing space (and/or setting isPart/isPartOfWord)
+        const nextIsPart = !isLast && (rawArr[wi + 1].isPart === true || rawArr[wi + 1].isPartOfWord === true);
+        const noSpaceBetween = !isLast && !/\s$/.test(rawText) && !/^\s/.test(nextRaw);
+        const joinNext = !isLast && (noSpaceBetween || nextIsPart);
+        const ws = w.time ?? w.start_ms ?? s;
+        const we = w.end_ms ?? (ws + (w.duration ?? 300));
+        return {
+          text: rawText.trim(),
+          start_ms: ws,
+          end_ms: we,
+          ...(joinNext ? { joinNext: true } : {}),
+        };
+      });
       return {
-        text: (it.text || words.map(w => w.text).join(' ')).trim(),
+        text: (it.text || joinWords(words)).trim(),
         start_ms: s, end_ms: e, translation: it.translation || '', agent: it.element?.singer || '', isBg: !!it.element?.isBackground, words,
       };
     }).filter(l => l.text);
@@ -1655,7 +1720,7 @@ function clampParsedLines(lines, presetKey = settings.timingMode) {
       const durSec = (end - start) / 1000;
       if (durSec > maxAfter) maxAfter = durSec;
       if (isLast && durSec > trailAfter) trailAfter = durSec;
-      fixedW.push({ text: w.text.trim(), start_ms: start, end_ms: end });
+      fixedW.push({ text: w.text.trim(), start_ms: start, end_ms: end, ...(w.joinNext ? { joinNext: true } : {}) });
     }
     const firstStart = fixedW.length ? fixedW[0].start_ms : lStart;
     const lastEnd = fixedW.length ? fixedW[fixedW.length-1].end_ms : Math.max(lStart + 100, line.end_ms || lStart + 3000);
@@ -1701,7 +1766,12 @@ function serializeLyrics(docObj, outFormat = 'ttml', opts = {}) {
     if (durMs) hdr.push(`[length:${fmtTs(durMs, 2)}]`);
     const body = lines.map(l => {
       if (!l.words || !l.words.length) return `[${fmtTs(l.start_ms, 2)}]${l.text}`;
-      const ws = l.words.map(w => `<${fmtTs(w.start_ms, 2)}>${w.text}`).join(' ');
+      let ws = '';
+      for (let i = 0; i < l.words.length; i++) {
+        const w = l.words[i];
+        ws += `<${fmtTs(w.start_ms, 2)}>${w.text}`;
+        if (i < l.words.length - 1 && !w.joinNext) ws += ' ';
+      }
       return `[${fmtTs(l.start_ms, 2)}]${ws}<${fmtTs(l.end_ms, 2)}>`;
     });
     return [...hdr, ...body].join('\n') + '\n';
@@ -1718,7 +1788,8 @@ function serializeLyrics(docObj, outFormat = 'ttml', opts = {}) {
       const safeText = l.text.replace(/[|<>]/g, ' ').replace(/\s+/g, ' ').trim();
       let str = `[${fmtTs(l.start_ms, 3)}]${tag}${safeText}`;
       if (l.words && l.words.length) {
-        const toks = l.words.map(w => {
+        const wordTokens = mergeSyllablesToWords(l.words);
+        const toks = wordTokens.map(w => {
           const wt = w.text.replace(/[|<>:]/g, '').trim();
           return wt ? `${wt}:${(w.start_ms/1000).toFixed(3)}:${(w.end_ms/1000).toFixed(3)}` : null;
         }).filter(Boolean);
@@ -1743,7 +1814,12 @@ function serializeLyrics(docObj, outFormat = 'ttml', opts = {}) {
     if (timingMode === 'Line' || !l.words || !l.words.length) {
       return `      <p ${attrs.join(' ')}>${escXml(l.text)}</p>`;
     }
-    const spans = l.words.map(w => `<span begin="${fmtTs(w.start_ms, prec)}" end="${fmtTs(w.end_ms, prec)}">${escXml(w.text)}</span>`).join(' ');
+    let spans = '';
+    for (let wi = 0; wi < l.words.length; wi++) {
+      const w = l.words[wi];
+      spans += `<span begin="${fmtTs(w.start_ms, prec)}" end="${fmtTs(w.end_ms, prec)}">${escXml(w.text)}</span>`;
+      if (wi < l.words.length - 1 && !w.joinNext) spans += ' ';
+    }
     return `      <p ${attrs.join(' ')}>${spans}</p>`;
   }).join('\n');
 
@@ -2314,7 +2390,7 @@ function convGetComputed() {
       let ws = xform(w.start_ms, idx);
       let we = w.end_ms !== null && w.end_ms !== undefined ? xform(w.end_ms, idx) + (ov.endDelta || 0) : null;
       if (autoFix) { ws = Math.max(s, Math.min(e, ws)); if (we !== null) we = Math.max(ws + 15, Math.min(e, we)); }
-      return { text: w.text, start_ms: ws, end_ms: we };
+      return { text: w.text, start_ms: ws, end_ms: we, ...(w.joinNext ? { joinNext: true } : {}) };
     });
     return { ...l, start_ms: s, end_ms: e, words };
   });
@@ -2561,7 +2637,7 @@ function loadIntoStudio(text, title = '', artist = '') {
     agent: l.agent || '',
     isBg: !!l.isBg,
     words: (l.words && l.words.length)
-      ? l.words.map(w => ({ text: w.text, begin: w.start_ms / 1000, end: w.end_ms !== null ? w.end_ms / 1000 : null }))
+      ? l.words.map(w => ({ text: w.text, begin: w.start_ms / 1000, end: w.end_ms !== null ? w.end_ms / 1000 : null, ...(w.joinNext ? { joinNext: true } : {}) }))
       : l.text.split(/\s+/).filter(Boolean).map(w => ({ text: w, begin: null, end: null })),
   }));
   // Auto-spread words on line-only lyrics so preview animates smoothly even without word timings
@@ -2570,7 +2646,7 @@ function loadIntoStudio(text, title = '', artist = '') {
       stAutoTimeLine(li, l.begin, Math.max(l.begin + 0.5, l.end || l.begin + 3));
     }
   });
-  document.getElementById('stRawLyrics').value = stLines.map(l => l.words.map(w => w.text).join(' ')).join('\n');
+  document.getElementById('stRawLyrics').value = stLines.map(l => joinWords(l.words)).join('\n');
   stCursor = { li: 0, wi: 0 };
   lastActiveLi = -2;
   stSetTime(stLines.length && stLines[0].begin ? Math.max(0, stLines[0].begin - 0.5) : 0);
@@ -2688,7 +2764,7 @@ function stToDocObj() {
     const startMs = Math.round((l.begin ?? (i === 0 ? 0 : (stLines[i-1].end ?? i*3))) * 1000);
     const endMs = Math.round((l.end ?? (startMs/1000 + 2.5)) * 1000);
     return {
-      text: l.words.map(w => w.text).join(' '),
+      text: joinWords(l.words),
       start_ms: startMs,
       end_ms: Math.max(startMs + 100, endMs),
       translation: l.translation || '',
@@ -2698,6 +2774,7 @@ function stToDocObj() {
         text: w.text,
         start_ms: w.begin !== null ? Math.round(w.begin * 1000) : startMs,
         end_ms: w.end !== null ? Math.round(w.end * 1000) : Math.min(endMs, startMs + 400),
+        ...(w.joinNext ? { joinNext: true } : {}),
       })),
     };
   });
@@ -2713,7 +2790,7 @@ function stApplyActiveClamp() {
     translation: l.translation || '',
     agent: l.agent || '',
     isBg: !!l.isBg,
-    words: l.words.map(w => ({ text: w.text, begin: w.start_ms / 1000, end: w.end_ms / 1000 })),
+    words: l.words.map(w => ({ text: w.text, begin: w.start_ms / 1000, end: w.end_ms / 1000, ...(w.joinNext ? { joinNext: true } : {}) })),
   }));
   stRenderLines();
   toast(stats, 'ok');
@@ -2841,15 +2918,15 @@ function stLoop(ts) {
     }
     if (ai !== -1 && stLines[ai]) {
       const curr = stLines[ai];
-      document.getElementById('stPrevLine').textContent = ai > 0 ? stLines[ai-1].words.map(w => w.text).join(' ') : '';
-      document.getElementById('stNextLine').textContent = ai + 1 < stLines.length ? stLines[ai+1].words.map(w => w.text).join(' ') : '';
+      document.getElementById('stPrevLine').textContent = ai > 0 ? joinWords(stLines[ai-1].words) : '';
+      document.getElementById('stNextLine').textContent = ai + 1 < stLines.length ? joinWords(stLines[ai+1].words) : '';
       document.getElementById('stTrLine').textContent = curr.translation || '';
       const currEl = document.getElementById('stCurrLine');
       if (lastActiveLi !== ai) {
         currEl.innerHTML = '';
         curr.words.forEach((w, wi) => {
           const sp = document.createElement('span');
-          sp.className = 'kw';
+          sp.className = 'kw' + (w.joinNext ? ' join' : '');
           sp.dataset.wi = wi;
           sp.textContent = w.text;
           currEl.appendChild(sp);
@@ -2866,7 +2943,7 @@ function stLoop(ts) {
     } else if (stLines.length && lastActiveLi !== -1) {
       lastActiveLi = -1;
       document.getElementById('stPrevLine').textContent = '';
-      document.getElementById('stNextLine').textContent = stLines[0].words.map(w => w.text).join(' ');
+      document.getElementById('stNextLine').textContent = joinWords(stLines[0].words);
       document.getElementById('stTrLine').textContent = '';
     }
   }
