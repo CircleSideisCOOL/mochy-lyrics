@@ -611,6 +611,33 @@
   .chip.cursor { border-color: var(--warn); background: rgba(251,191,36,0.12); }
   .chip.playing { border-color: var(--accent); background: rgba(124,156,255,0.22); color: #fff; }
   .hidden { display: none !important; }
+  .active-lyric-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(19, 23, 34, 0.92);
+    border: 1px solid rgba(124, 156, 255, 0.32);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    margin-bottom: 14px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .active-lyric-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1 1 200px;
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+  .active-lyric-meta strong { color: var(--text); }
+  .active-lyric-meta span.al-sub { color: var(--muted); }
+  .active-lyric-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -633,6 +660,17 @@
 </header>
 
 <main class="container">
+  <div id="activeLyricBar" class="active-lyric-bar hidden" aria-live="polite">
+    <div class="active-lyric-meta">
+      <span class="pill teal">Active</span>
+      <strong id="activeLyricTitle">Untitled</strong>
+      <span class="al-sub" id="activeLyricMeta"></span>
+    </div>
+    <div class="active-lyric-actions">
+      <button class="btn sm" onclick="findActiveLyric()">Search</button>
+      <button class="btn sm danger" onclick="clearActiveLyric()">Clear</button>
+    </div>
+  </div>
   <!-- ===================== LIBRARY & IMPORT ===================== -->
   <section id="view-library" class="view active">
     <div class="stack">
@@ -1074,6 +1112,121 @@ const TIMING_PRESETS = {
 
 let settings = loadSettingsObj();
 let libraryEntries = [];
+const ACTIVE_LYRIC_KEY = 'mochy_lyrics_hub_active_v1';
+let activeLyric = null; // { text, title, artist, fileName, source, format, lineCount }
+
+function renderActiveLyricBar() {
+  const bar = document.getElementById('activeLyricBar');
+  if (!bar) return;
+  if (!activeLyric || !activeLyric.text) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  document.getElementById('activeLyricTitle').textContent = activeLyric.title || activeLyric.fileName || 'Untitled lyric';
+  const parts = [];
+  if (activeLyric.artist) parts.push(activeLyric.artist);
+  if (activeLyric.format) parts.push(activeLyric.format);
+  if (activeLyric.lineCount) parts.push(`${activeLyric.lineCount} lines`);
+  if (activeLyric.source) parts.push(`from ${activeLyric.source}`);
+  document.getElementById('activeLyricMeta').textContent = parts.join(' • ');
+}
+
+function saveActiveLyric() {
+  try {
+    if (activeLyric && activeLyric.text && activeLyric.text.length < 250000) {
+      localStorage.setItem(ACTIVE_LYRIC_KEY, JSON.stringify(activeLyric));
+    } else if (!activeLyric) {
+      localStorage.removeItem(ACTIVE_LYRIC_KEY);
+    }
+  } catch {}
+}
+
+function setActiveLyric(text, opts = {}) {
+  const raw = String(text || '');
+  if (!raw.trim()) return null;
+  const p = parseAnyLyrics(raw);
+  const cleanName = (opts.fileName || '').replace(/\.(ttml|xml|lrc|yaml|yml|json|txt)$/i, '').replace(/[_-]+/g, ' ').trim();
+  const title = (opts.title ?? p.meta.title ?? cleanName ?? '').trim();
+  const artist = (opts.artist ?? p.meta.artist ?? '').trim();
+  const libFmt = document.getElementById('libOutputFormat').value;
+  const fileName = (opts.fileName || slugify(title || 'lyrics', extForFormat(libFmt))).trim();
+
+  activeLyric = {
+    text: raw,
+    title,
+    artist,
+    fileName,
+    source: opts.source || '',
+    format: p.format,
+    lineCount: p.lines.length,
+  };
+
+  if (opts.syncLibrary !== false) {
+    document.getElementById('libTitle').value = title;
+    document.getElementById('libArtist').value = artist;
+    document.getElementById('libFileName').value = fileName;
+    document.getElementById('libRaw').value = raw;
+    const box = document.getElementById('libStats');
+    if (p.lines.length) {
+      const { stats } = clampParsedLines(p.lines, settings.timingMode);
+      box.textContent = `Loaded${opts.source ? ' ' + opts.source : ''} (${p.format}) • ${stats}`;
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  if (opts.syncConverter !== false) {
+    loadIntoConverter(raw, title, artist);
+  }
+
+  if (opts.syncStudio !== false) {
+    loadIntoStudio(raw, title, artist);
+  }
+
+  if (opts.syncFind !== false) {
+    if (title) document.getElementById('findTitle').value = title;
+    if (artist) document.getElementById('findArtist').value = artist;
+    else if (title) document.getElementById('findArtist').value = '';
+    renderLaunchers();
+  }
+
+  renderActiveLyricBar();
+  if (opts.persist !== false) saveActiveLyric();
+  return { parsed: p, ...activeLyric };
+}
+
+function clearActiveLyric() {
+  activeLyric = null;
+  saveActiveLyric();
+  document.getElementById('libTitle').value = '';
+  document.getElementById('libArtist').value = '';
+  document.getElementById('libFileName').value = '';
+  document.getElementById('libRaw').value = '';
+  document.getElementById('libStats').style.display = 'none';
+  convClear();
+  stLines = [];
+  stMeta = { title: '', artist: '', language: 'tl' };
+  document.getElementById('stRawLyrics').value = '';
+  lastActiveLi = -2;
+  document.getElementById('stPrevLine').textContent = '';
+  document.getElementById('stNextLine').textContent = '';
+  document.getElementById('stTrLine').textContent = '';
+  document.getElementById('stCurrLine').innerHTML = '<span style="color:var(--muted);font-weight:600;font-size:15px;">Load lyrics or press Play to preview (works with or without music)</span>';
+  stRenderLines();
+  renderActiveLyricBar();
+  toast('Cleared active lyric from all studios.', 'warn');
+}
+
+function findActiveLyric() {
+  if (!activeLyric) return;
+  if (activeLyric.title) document.getElementById('findTitle').value = activeLyric.title;
+  document.getElementById('findArtist').value = activeLyric.artist || '';
+  switchView('find');
+  renderLaunchers();
+  if (activeLyric.title) searchLyricsProviders();
+}
 
 function loadSettingsObj() {
   try {
@@ -1728,19 +1881,19 @@ async function openEntryIn(entry, target) {
     const text = await res.text();
     const parts = (entry.url || '').split('/');
     const fname = parts[parts.length-1] || slugify(entry.title);
+    setActiveLyric(text, {
+      title: entry.title || '',
+      artist: entry.artist || '',
+      fileName: fname,
+      source: 'GitHub Library',
+    });
     if (target === 'library') {
-      document.getElementById('libTitle').value = entry.title || '';
-      document.getElementById('libArtist').value = entry.artist || '';
-      document.getElementById('libFileName').value = fname;
-      document.getElementById('libRaw').value = text;
-      document.getElementById('libStats').style.display = 'none';
-      toast(`Loaded "${entry.title}" into import editor.`, 'ok');
+      switchView('library');
+      toast(`Loaded "${entry.title}" across all studios.`, 'ok');
     } else if (target === 'converter') {
-      loadIntoConverter(text, entry.title, entry.artist);
       switchView('converter');
-      toast(`Opened "${entry.title}" in Converter.`, 'ok');
+      toast(`Opened "${entry.title}" in Converter (synced to all studios).`, 'ok');
     } else if (target === 'studio') {
-      loadIntoStudio(text, entry.title, entry.artist);
       switchView('studio');
       toast(`Ready to preview "${entry.title}" — hit Play!`, 'ok');
     }
@@ -1753,19 +1906,17 @@ document.getElementById('libFileInput').addEventListener('change', async (ev) =>
   const f = ev.target.files[0];
   if (!f) return;
   const text = await f.text();
-  document.getElementById('libRaw').value = text;
+  const outFmt = document.getElementById('libOutputFormat').value;
   const p = parseAnyLyrics(text);
   const title = p.meta.title || f.name.replace(/\.(ttml|xml|lrc|yaml|yml|json|txt)$/i,'').replace(/[_-]+/g,' ');
-  document.getElementById('libTitle').value = title;
-  if (p.meta.artist) document.getElementById('libArtist').value = p.meta.artist;
-  const outFmt = document.getElementById('libOutputFormat').value;
-  document.getElementById('libFileName').value = slugify(title, extForFormat(outFmt));
-  if (p.lines.length) {
-    const { stats } = clampParsedLines(p.lines, settings.timingMode);
-    const box = document.getElementById('libStats');
-    box.textContent = `Loaded ${f.name} (${p.format}) • ${stats}`;
-    box.style.display = 'block';
-  }
+  const fileName = slugify(title, extForFormat(outFmt));
+  setActiveLyric(text, {
+    title,
+    artist: p.meta.artist || '',
+    fileName,
+    source: f.name,
+  });
+  toast(`Imported "${title}" to all studios & search!`, 'ok');
   ev.target.value = '';
 });
 
@@ -1873,13 +2024,23 @@ async function libDeleteSong(entry) {
 function sendLibToConverter() {
   const raw = document.getElementById('libRaw').value.trim();
   if (!raw) return toast('Load or paste lyrics first.', 'warn');
-  loadIntoConverter(raw, document.getElementById('libTitle').value.trim(), document.getElementById('libArtist').value.trim());
+  setActiveLyric(raw, {
+    title: document.getElementById('libTitle').value.trim(),
+    artist: document.getElementById('libArtist').value.trim(),
+    fileName: document.getElementById('libFileName').value.trim(),
+    source: 'Library',
+  });
   switchView('converter');
 }
 function sendLibToStudio() {
   const raw = document.getElementById('libRaw').value.trim();
   if (!raw) return toast('Load or paste lyrics first.', 'warn');
-  loadIntoStudio(raw, document.getElementById('libTitle').value.trim(), document.getElementById('libArtist').value.trim());
+  setActiveLyric(raw, {
+    title: document.getElementById('libTitle').value.trim(),
+    artist: document.getElementById('libArtist').value.trim(),
+    fileName: document.getElementById('libFileName').value.trim(),
+    source: 'Library',
+  });
   switchView('studio');
 }
 
@@ -1916,16 +2077,57 @@ function copyFindQuery() {
 }
 
 async function searchLyricsProviders() {
-  const title = document.getElementById('findTitle').value.trim();
-  const artist = document.getElementById('findArtist').value.trim();
-  if (!title) return toast('Enter a song title.', 'warn');
+  let title = document.getElementById('findTitle').value.trim();
+  let artist = document.getElementById('findArtist').value.trim();
+  if (!title && activeLyric && activeLyric.title) {
+    title = activeLyric.title;
+    artist = artist || activeLyric.artist || '';
+    document.getElementById('findTitle').value = title;
+    document.getElementById('findArtist').value = artist;
+  }
+  if (!title) return toast('Enter a song title (or import a lyric first).', 'warn');
   renderLaunchers();
   const btn = document.getElementById('findBtn');
   const box = document.getElementById('findResults');
   btn.disabled = true;
-  box.innerHTML = '<p class="sub">Searching LyricsPlus, LRCLIB, and lyrics.ovh…</p>';
+  box.innerHTML = '<p class="sub">Searching Your Library, LyricsPlus, LRCLIB, and lyrics.ovh…</p>';
 
   const results = [];
+  const qTitle = title.toLowerCase();
+  const qArtist = artist.toLowerCase();
+
+  // Local GitHub Library matches
+  libraryEntries.forEach(entry => {
+    const et = (entry.title || '').toLowerCase();
+    const ea = (entry.artist || '').toLowerCase();
+    const titleHit = et.includes(qTitle) || qTitle.includes(et);
+    const artistHit = !qArtist || ea.includes(qArtist);
+    if (et && titleHit && artistHit) {
+      results.push({
+        source: 'GitHub Library',
+        title: entry.title,
+        artist: entry.artist || '',
+        extra: 'In your repo',
+        entry,
+      });
+    }
+  });
+
+  // Currently imported Active Lyric match
+  if (activeLyric && activeLyric.text && activeLyric.title) {
+    const at = activeLyric.title.toLowerCase();
+    const aa = (activeLyric.artist || '').toLowerCase();
+    if ((at.includes(qTitle) || qTitle.includes(at)) && (!qArtist || aa.includes(qArtist))) {
+      results.push({
+        source: `Imported (${activeLyric.format || 'Active'})`,
+        title: activeLyric.title,
+        artist: activeLyric.artist || '',
+        extra: activeLyric.lineCount ? `${activeLyric.lineCount} lines` : 'Active lyric',
+        text: activeLyric.text,
+      });
+    }
+  }
+
   const tasks = [
     // LyricsPlus (word/line)
     (async () => {
@@ -1986,7 +2188,7 @@ async function searchLyricsProviders() {
   btn.disabled = false;
 
   if (!results.length) {
-    box.innerHTML = '<p class="sub">No results found from browser APIs. Try one of the launcher links below and drop the file into Library or Converter.</p>';
+    box.innerHTML = '<p class="sub">No results found from your library or browser APIs. Try one of the launcher links below and drop the file into Library or Converter.</p>';
     return;
   }
   box.innerHTML = '';
@@ -1997,18 +2199,31 @@ async function searchLyricsProviders() {
     el.querySelector('.item-title').textContent = res.title;
     el.querySelector('.item-sub').textContent = `${res.artist || 'Unknown'} • ${res.source}${res.extra ? ' • ' + res.extra : ''}`;
     const act = el.querySelector('.item-actions');
-    act.append(
-      mkBtn('Preview', 'sm teal', () => { loadIntoStudio(res.text, res.title, res.artist); switchView('studio'); toast('Loaded into Studio!', 'ok'); }),
-      mkBtn('Convert', 'sm', () => { loadIntoConverter(res.text, res.title, res.artist); switchView('converter'); }),
-      mkBtn('Import', 'sm primary', () => {
-        document.getElementById('libTitle').value = res.title;
-        document.getElementById('libArtist').value = res.artist || '';
-        document.getElementById('libRaw').value = res.text;
-        document.getElementById('libFileName').value = slugify(res.title, extForFormat(document.getElementById('libOutputFormat').value));
-        switchView('library');
-        libPreviewClamp();
-      }),
-    );
+    if (res.entry) {
+      act.append(
+        mkBtn('Preview', 'sm teal', () => openEntryIn(res.entry, 'studio')),
+        mkBtn('Convert', 'sm', () => openEntryIn(res.entry, 'converter')),
+        mkBtn('Import', 'sm primary', () => openEntryIn(res.entry, 'library')),
+      );
+    } else {
+      act.append(
+        mkBtn('Preview', 'sm teal', () => {
+          setActiveLyric(res.text, { title: res.title, artist: res.artist, source: res.source });
+          switchView('studio');
+          toast('Loaded into all studios — ready to preview!', 'ok');
+        }),
+        mkBtn('Convert', 'sm', () => {
+          setActiveLyric(res.text, { title: res.title, artist: res.artist, source: res.source });
+          switchView('converter');
+          toast('Loaded into all studios & Converter!', 'ok');
+        }),
+        mkBtn('Import', 'sm primary', () => {
+          setActiveLyric(res.text, { title: res.title, artist: res.artist, source: res.source });
+          switchView('library');
+          libPreviewClamp();
+        }),
+      );
+    }
     box.appendChild(el);
   });
 }
@@ -2023,9 +2238,9 @@ async function fetchDirectUrl() {
     const text = await r.text();
     const p = parseAnyLyrics(text);
     const title = p.meta.title || url.split('/').pop().replace(/\.(ttml|xml|lrc|txt|json)$/i,'').replace(/[_-]+/g,' ');
-    loadIntoConverter(text, title, p.meta.artist || '');
+    setActiveLyric(text, { title, artist: p.meta.artist || '', source: 'Direct URL' });
     switchView('converter');
-    toast(`Fetched ${p.lines.length} lines (${p.format})!`, 'ok');
+    toast(`Fetched ${p.lines.length} lines (${p.format}) to all studios!`, 'ok');
   } catch (e) {
     toast(`Fetch failed (CORS or invalid URL): ${e.message}`, 'err');
   }
@@ -2058,11 +2273,16 @@ function loadIntoConverter(text, title = '', artist = '') {
 document.getElementById('convFileInput').addEventListener('change', async (ev) => {
   const f = ev.target.files[0];
   if (!f) return;
-  loadIntoConverter(await f.text());
-  if (!document.getElementById('convMetaTitle').value) {
-    document.getElementById('convMetaTitle').value = f.name.replace(/\.(ttml|xml|lrc|yaml|yml|json|txt)$/i,'').replace(/[_-]+/g,' ');
-  }
-  toast(`Loaded ${f.name} (${convParsed.format}).`, 'ok');
+  const text = await f.text();
+  const p = parseAnyLyrics(text);
+  const title = p.meta.title || f.name.replace(/\.(ttml|xml|lrc|yaml|yml|json|txt)$/i,'').replace(/[_-]+/g,' ');
+  setActiveLyric(text, {
+    title,
+    artist: p.meta.artist || '',
+    fileName: slugify(title, extForFormat(document.getElementById('libOutputFormat').value)),
+    source: f.name,
+  });
+  toast(`Loaded ${f.name} (${convParsed.format}) across all studios & search!`, 'ok');
   ev.target.value = '';
 });
 
@@ -2205,19 +2425,29 @@ function convDownload() {
 function convSendToLibrary() {
   try {
     const { output, meta } = convBuildOutput();
-    document.getElementById('libTitle').value = meta.title || '';
-    document.getElementById('libArtist').value = meta.artist || '';
-    document.getElementById('libOutputFormat').value = document.getElementById('convOutFormat').value;
-    document.getElementById('libFileName').value = slugify(meta.title || 'lyrics', extForFormat(document.getElementById('convOutFormat').value));
-    document.getElementById('libRaw').value = output;
+    const outFmt = document.getElementById('convOutFormat').value;
+    document.getElementById('libOutputFormat').value = outFmt;
+    setActiveLyric(output, {
+      title: meta.title || '',
+      artist: meta.artist || '',
+      fileName: slugify(meta.title || 'lyrics', extForFormat(outFmt)),
+      source: 'Converter',
+      syncConverter: false,
+    });
     switchView('library');
-    toast('Sent to Library!', 'ok');
+    toast('Sent converted lyric to Library & Studio!', 'ok');
   } catch (e) { toast(e.message, 'err'); }
 }
 function convSendToStudio() {
   try {
     const { meta, lines } = convBuildOutput();
-    loadIntoStudio(serializeLyrics({ meta, lines }, 'ttml'), meta.title, meta.artist);
+    const ttml = serializeLyrics({ meta, lines }, 'ttml');
+    setActiveLyric(ttml, {
+      title: meta.title || '',
+      artist: meta.artist || '',
+      source: 'Converter',
+      syncConverter: false,
+    });
     switchView('studio');
     toast('Loaded into Studio & Preview!', 'ok');
   } catch (e) { toast(e.message, 'err'); }
@@ -2308,8 +2538,16 @@ function stClearAudio() {
 document.getElementById('stLyricFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
-  loadIntoStudio(await f.text());
-  toast(`Imported ${f.name}`, 'ok');
+  const text = await f.text();
+  const p = parseAnyLyrics(text);
+  const title = p.meta.title || f.name.replace(/\.(ttml|xml|lrc|yaml|yml|json|txt)$/i,'').replace(/[_-]+/g,' ');
+  setActiveLyric(text, {
+    title,
+    artist: p.meta.artist || '',
+    fileName: slugify(title, extForFormat(document.getElementById('libOutputFormat').value)),
+    source: f.name,
+  });
+  toast(`Imported "${title}" to all studios & search!`, 'ok');
   e.target.value = '';
 });
 
@@ -2499,12 +2737,15 @@ function stSendToLibrary() {
   try {
     const doc = stToDocObj();
     const outFmt = document.getElementById('libOutputFormat').value;
-    document.getElementById('libTitle').value = stMeta.title || '';
-    document.getElementById('libArtist').value = stMeta.artist || '';
-    document.getElementById('libFileName').value = slugify(stMeta.title || 'lyrics', extForFormat(outFmt));
-    document.getElementById('libRaw').value = serializeLyrics(doc, outFmt);
+    setActiveLyric(serializeLyrics(doc, outFmt), {
+      title: stMeta.title || '',
+      artist: stMeta.artist || '',
+      fileName: slugify(stMeta.title || 'lyrics', extForFormat(outFmt)),
+      source: 'Studio',
+      syncStudio: false,
+    });
     switchView('library');
-    toast('Sent from Studio to Library!', 'ok');
+    toast('Sent from Studio to Library & Converter!', 'ok');
   } catch (e) { toast(e.message, 'err'); }
 }
 
@@ -2636,6 +2877,18 @@ function stLoop(ts) {
    INIT
    ========================================================================= */
 syncSettingsUI();
+try {
+  const savedLyric = JSON.parse(localStorage.getItem(ACTIVE_LYRIC_KEY) || 'null');
+  if (savedLyric && savedLyric.text) {
+    setActiveLyric(savedLyric.text, {
+      title: savedLyric.title,
+      artist: savedLyric.artist,
+      fileName: savedLyric.fileName,
+      source: savedLyric.source,
+      persist: false,
+    });
+  }
+} catch {}
 renderLaunchers();
 loadLibrary();
 requestAnimationFrame(stLoop);
