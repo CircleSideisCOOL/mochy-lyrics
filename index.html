@@ -834,6 +834,86 @@
     flex-wrap: wrap;
     align-items: center;
   }
+  .item-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sync-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .sync-badge.word {
+    color: var(--accent-hi);
+    background: var(--accent-soft);
+    border-color: rgba(232, 168, 75, 0.34);
+  }
+  .sync-badge.line {
+    color: var(--sage);
+    background: var(--sage-soft);
+    border-color: rgba(94, 194, 147, 0.28);
+  }
+  .sync-badge.plain {
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--border);
+  }
+  .sync-badge.repo {
+    color: #9dc5ff;
+    background: rgba(110, 168, 254, 0.12);
+    border-color: rgba(110, 168, 254, 0.28);
+  }
+  .find-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s var(--ease);
+  }
+  .filter-chip:hover { color: var(--text); border-color: var(--border-strong); }
+  .filter-chip.active {
+    background: var(--accent-soft);
+    color: var(--accent-hi);
+    border-color: rgba(232, 168, 75, 0.42);
+  }
+  .find-summary {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .attr-link {
+    color: var(--text-2);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .attr-link:hover { color: var(--accent-hi); }
 
   /* Quick Launcher Links */
   .launcher-grid {
@@ -1307,8 +1387,8 @@
   <section id="view-find" class="view">
     <div class="stack">
       <div class="card">
-        <h2><span>Search &amp; Grab Lyrics</span><span class="pill amber">Live APIs</span></h2>
-        <p class="sub">Queries <strong>LyricsPlus</strong>, <strong>LRCLIB</strong>, <strong>lyrics.ovh</strong>, and your library in parallel. Send any result straight to Studio, Converter, or Library.</p>
+        <h2><span>Search &amp; Grab Lyrics</span><span class="pill amber">7 Live APIs</span></h2>
+        <p class="sub">Queries <strong>lrc.red</strong>, <strong>LyricsPlus</strong>, <strong>Unison</strong>, <strong>Apple Music</strong>, <strong>AMLL TTML DB</strong>, <strong>LRCLIB</strong>, <strong>lyrics.ovh</strong>, and your library in parallel — word-synced results ranked first.</p>
         <div class="row">
           <div>
             <label class="fld" for="findTitle">Song Title</label>
@@ -1325,6 +1405,15 @@
             Search All Providers
           </button>
           <button class="btn" onclick="copyFindQuery()">Copy Query</button>
+        </div>
+        <div id="findToolbar" class="find-toolbar" style="display:none;">
+          <div class="filter-chips" role="group" aria-label="Filter results by sync level">
+            <button type="button" class="filter-chip active" data-ffilter="all" onclick="setFindFilter('all')">All</button>
+            <button type="button" class="filter-chip" data-ffilter="word" onclick="setFindFilter('word')">Word synced</button>
+            <button type="button" class="filter-chip" data-ffilter="line" onclick="setFindFilter('line')">Line synced</button>
+            <button type="button" class="filter-chip" data-ffilter="plain" onclick="setFindFilter('plain')">Plain</button>
+          </div>
+          <span id="findSummary" class="find-summary"></span>
         </div>
         <div id="findResults" class="list" style="margin-top:14px;"></div>
       </div>
@@ -2943,8 +3032,9 @@ function renderLaunchers() {
   const items = [
     { name: 'squid.wtf', desc: 'Music tools & downloads', url: 'https://squid.wtf/' },
     { name: 'lrc.red', desc: 'Apple/TTML word-sync', url: q ? `https://lrc.red/?q=${q}` : 'https://lrc.red/' },
+    { name: 'Unison', desc: 'BetterLyrics community', url: q ? `https://unison.betterlyrics.org/?q=${q}` : 'https://unison.betterlyrics.org/' },
+    { name: 'AMLL TTML DB', desc: 'Word-synced TTML repo', url: 'https://github.com/amll-dev/amll-ttml-db' },
     { name: 'LRCLIB', desc: 'Open synced LRC DB', url: 'https://lrclib.net/' },
-    { name: 'Unison', desc: 'BetterLyrics community', url: 'https://unison.betterlyrics.org/' },
     { name: 'Apple Music', desc: 'Track metadata & search', url: q ? `https://music.apple.com/search?term=${q}` : 'https://music.apple.com/' },
     { name: 'Genius', desc: 'Plain lyrics fallback', url: q ? `https://genius.com/search?q=${q}` : 'https://genius.com/' },
   ];
@@ -2980,6 +3070,190 @@ function copyFindQuery() {
   copyText(q, `Copied "${q}"`);
 }
 
+let lastFindResults = [];
+let activeFindFilter = 'all';
+let _amllIndexCache = null;
+let _amllIndexPromise = null;
+const _searchTextCache = new Map();
+
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getAmllIndex() {
+  if (_amllIndexCache) return _amllIndexCache;
+  if (_amllIndexPromise) return _amllIndexPromise;
+  _amllIndexPromise = (async () => {
+    try {
+      const r = await fetchWithTimeout('https://raw.githubusercontent.com/amll-dev/amll-ttml-db/main/metadata/raw-lyrics-index.jsonl', {}, 12000);
+      if (!r.ok) return [];
+      const raw = await r.text();
+      const parsed = [];
+      for (const line of raw.split('\n')) {
+        if (!line.trim()) continue;
+        try {
+          const obj = JSON.parse(line);
+          const meta = {};
+          (obj.metadata || []).forEach(([k, v]) => { meta[k] = Array.isArray(v) ? v : [v]; });
+          const title = (meta.musicName || [])[0] || '';
+          const artists = (meta.artists || []).join(', ');
+          if (!title || !obj.rawLyricFile) continue;
+          parsed.push({
+            title,
+            artist: artists,
+            album: (meta.album || [])[0] || '',
+            file: obj.rawLyricFile,
+            _t: title.toLowerCase(),
+            _a: artists.toLowerCase(),
+          });
+        } catch {}
+      }
+      _amllIndexCache = parsed;
+      return parsed;
+    } catch {
+      return [];
+    } finally {
+      _amllIndexPromise = null;
+    }
+  })();
+  return _amllIndexPromise;
+}
+
+function classifySyncRank(syncType) {
+  if (syncType === 'repo') return 0;
+  if (syncType === 'word') return 1;
+  if (syncType === 'line') return 2;
+  return 3;
+}
+
+function syncBadgeHtml(syncType) {
+  if (syncType === 'repo') return '<span class="sync-badge repo">In Repo</span>';
+  if (syncType === 'word') return '<span class="sync-badge word">Word synced</span>';
+  if (syncType === 'line') return '<span class="sync-badge line">Line synced</span>';
+  return '<span class="sync-badge plain">Plain</span>';
+}
+
+function setFindFilter(filter) {
+  activeFindFilter = filter || 'all';
+  document.querySelectorAll('.filter-chip[data-ffilter]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ffilter === activeFindFilter);
+  });
+  renderFindResults();
+}
+
+function renderFindResults() {
+  const box = document.getElementById('findResults');
+  const toolbar = document.getElementById('findToolbar');
+  const summary = document.getElementById('findSummary');
+  if (!lastFindResults.length) {
+    toolbar.style.display = 'none';
+    box.innerHTML = '<p class="sub">No results found across the live providers. Try one of the launcher links below and drop the file into Library or Converter.</p>';
+    return;
+  }
+
+  const wordCount = lastFindResults.filter(r => r.syncType === 'word').length;
+  const lineCount = lastFindResults.filter(r => r.syncType === 'line').length;
+  const plainCount = lastFindResults.filter(r => r.syncType === 'plain').length;
+  toolbar.style.display = 'flex';
+  summary.textContent = `${wordCount} word • ${lineCount} line • ${plainCount} plain`;
+
+  const visible = activeFindFilter === 'all'
+    ? lastFindResults
+    : lastFindResults.filter(r => r.syncType === activeFindFilter);
+
+  if (!visible.length) {
+    box.innerHTML = `<p class="sub">No <strong>${escXml(activeFindFilter)}</strong> results for this search. Switch filter to <strong>All</strong> to view other matches.</p>`;
+    return;
+  }
+
+  box.innerHTML = '';
+  visible.forEach(res => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<div class="item-meta"><div class="item-title-row"><span class="item-title"></span>${syncBadgeHtml(res.syncType)}</div><div class="item-sub"></div></div><div class="item-actions"></div>`;
+    el.querySelector('.item-title').textContent = res.title;
+
+    const sub = el.querySelector('.item-sub');
+    const parts = [res.artist || 'Unknown', res.source];
+    if (res.extra) parts.push(res.extra);
+    sub.textContent = parts.join(' • ');
+    if (res.attribution && res.attribution.songUrl) {
+      const span = document.createElement('span');
+      span.append(' • ');
+      const aSong = document.createElement('a');
+      aSong.className = 'attr-link';
+      aSong.href = res.attribution.songUrl;
+      aSong.target = '_blank';
+      aSong.rel = 'noopener noreferrer';
+      aSong.textContent = 'Lyrics from Unison';
+      span.append(aSong);
+      if (res.attribution.submitterName && res.attribution.submitterUrl) {
+        span.append(' by ');
+        const aCur = document.createElement('a');
+        aCur.className = 'attr-link';
+        aCur.href = res.attribution.submitterUrl;
+        aCur.target = '_blank';
+        aCur.rel = 'noopener noreferrer';
+        aCur.textContent = res.attribution.submitterName;
+        span.append(aCur);
+      }
+      sub.append(span);
+    }
+
+    const act = el.querySelector('.item-actions');
+    if (res.entry) {
+      act.append(
+        mkBtn('Preview', 'sm teal', () => openEntryIn(res.entry, 'studio')),
+        mkBtn('Convert', 'sm', () => openEntryIn(res.entry, 'converter')),
+        mkBtn('Import', 'sm primary', () => openEntryIn(res.entry, 'library')),
+      );
+    } else {
+      const openWithAction = async (targetView, successMsg, postFn) => {
+        try {
+          const text = await resolveSearchResultText(res);
+          if (!text) return toast('Could not load lyrics from this source.', 'err');
+          setActiveLyric(text, { title: res.title, artist: res.artist, source: res.source });
+          switchView(targetView);
+          if (postFn) postFn();
+          else toast(successMsg, 'ok');
+        } catch (e) {
+          toast(`Failed to load from ${res.source}: ${e.message}`, 'err');
+        }
+      };
+      act.append(
+        mkBtn('Preview', 'sm teal', () => openWithAction('studio', 'Loaded into all studios — ready to preview!')),
+        mkBtn('Convert', 'sm', () => openWithAction('converter', 'Loaded into all studios & Converter!')),
+        mkBtn('Import', 'sm primary', () => openWithAction('library', '', () => libPreviewClamp())),
+      );
+    }
+    box.appendChild(el);
+  });
+}
+
+async function resolveSearchResultText(res) {
+  if (res.text) return res.text;
+  if (res.cacheKey && _searchTextCache.has(res.cacheKey)) {
+    res.text = _searchTextCache.get(res.cacheKey);
+    return res.text;
+  }
+  if (typeof res.loadText === 'function') {
+    toast(`Fetching from ${res.source}…`, 'warn');
+    const txt = await res.loadText();
+    if (txt) {
+      res.text = txt;
+      if (res.cacheKey) _searchTextCache.set(res.cacheKey, txt);
+    }
+    return txt;
+  }
+  return '';
+}
+
 async function searchLyricsProviders() {
   let title = document.getElementById('findTitle').value.trim();
   let artist = document.getElementById('findArtist').value.trim();
@@ -2993,12 +3267,15 @@ async function searchLyricsProviders() {
   renderLaunchers();
   const btn = document.getElementById('findBtn');
   const box = document.getElementById('findResults');
+  const toolbar = document.getElementById('findToolbar');
   btn.disabled = true;
-  box.innerHTML = '<p class="sub">Searching Your Library, LyricsPlus, LRCLIB, and lyrics.ovh…</p>';
+  toolbar.style.display = 'none';
+  box.innerHTML = '<p class="sub">Searching lrc.red, LyricsPlus, Unison, Apple Music, AMLL TTML DB, LRCLIB, lyrics.ovh, and your library…</p>';
 
   const results = [];
   const qTitle = title.toLowerCase();
   const qArtist = artist.toLowerCase();
+  const fullQuery = [title, artist].filter(Boolean).join(' ');
 
   // Local GitHub Library matches
   libraryEntries.forEach(entry => {
@@ -3008,6 +3285,7 @@ async function searchLyricsProviders() {
     const artistHit = !qArtist || ea.includes(qArtist);
     if (et && titleHit && artistHit) {
       results.push({
+        syncType: 'repo',
         source: 'GitHub Library',
         title: entry.title,
         artist: entry.artist || '',
@@ -3023,6 +3301,7 @@ async function searchLyricsProviders() {
     const aa = (activeLyric.artist || '').toLowerCase();
     if ((at.includes(qTitle) || qTitle.includes(at)) && (!qArtist || aa.includes(qArtist))) {
       results.push({
+        syncType: 'repo',
         source: `Imported (${activeLyric.format || 'Active'})`,
         title: activeLyric.title,
         artist: activeLyric.artist || '',
@@ -3033,20 +3312,48 @@ async function searchLyricsProviders() {
   }
 
   const tasks = [
-    // LyricsPlus (word/line)
+    // 1. lrc.red / BiniLyrics (TTML word & line synced)
     (async () => {
       try {
-        const u = `https://lyricsplus.binimum.org/v2/lyrics/get?title=${encodeURIComponent(title)}${artist ? '&artist=' + encodeURIComponent(artist) : ''}`;
-        const r = await fetch(u);
+        const r = await fetchWithTimeout(`https://lyrics-api.binimum.org/?q=${encodeURIComponent(fullQuery)}`, {}, 8000);
+        if (!r.ok) return;
+        const d = await r.json();
+        (Array.isArray(d.results) ? d.results.slice(0, 6) : []).forEach(it => {
+          if (!it.lyricsUrl) return;
+          const isWord = String(it.timing_type || '').toLowerCase() === 'word';
+          results.push({
+            syncType: isWord ? 'word' : 'line',
+            source: 'lrc.red',
+            title: it.track_name || title,
+            artist: it.artist_name || artist,
+            extra: [it.duration ? fmtShortSec(it.duration) : '', it.isrc || ''].filter(Boolean).join(' • '),
+            cacheKey: `lrcred:${it.lyricsUrl}`,
+            loadText: async () => {
+              const lr = await fetchWithTimeout(it.lyricsUrl, {}, 10000);
+              if (!lr.ok) throw new Error(`HTTP ${lr.status}`);
+              return await lr.text();
+            },
+          });
+        });
+      } catch {}
+    })(),
+
+    // 2. LyricsPlus (Apple / Musixmatch / Spotify aggregator)
+    (async () => {
+      try {
+        const u = `https://lyricsplus.binimum.org/v2/lyrics/get?title=${encodeURIComponent(title)}${artist ? '&artist=' + encodeURIComponent(artist) : ''}&source=apple,lyricsplus,musixmatch,spotify,musixmatch-word`;
+        const r = await fetchWithTimeout(u, {}, 9000);
         if (!r.ok) return;
         const d = await r.json();
         if (d && Array.isArray(d.lyrics) && d.lyrics.length) {
           const parsed = parseJsonLyrics(JSON.stringify(d));
           parsed.meta.title = d.metadata?.title || title;
           parsed.meta.artist = d.metadata?.artist || artist;
-          const ttml = serializeLyrics(parsed, 'ttml', { timingMode: d.type === 'Word' ? 'Word' : 'Line' });
+          const isWord = String(d.type || '').toLowerCase() === 'word';
+          const ttml = serializeLyrics(parsed, 'ttml', { timingMode: isWord ? 'Word' : 'Line' });
           results.push({
-            source: `LyricsPlus (${d.type || 'Synced'})`,
+            syncType: isWord ? 'word' : 'line',
+            source: `LyricsPlus${d.metadata?.source ? ' · ' + d.metadata.source : ''}`,
             title: parsed.meta.title,
             artist: parsed.meta.artist,
             extra: `${parsed.lines.length} lines`,
@@ -3055,18 +3362,115 @@ async function searchLyricsProviders() {
         }
       } catch {}
     })(),
-    // LRCLIB
+
+    // 3. Unison (BetterLyrics crowdsourced richsync TTML)
     (async () => {
       try {
-        const q = [title, artist].filter(Boolean).join(' ');
-        const r = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+        const r = await fetchWithTimeout(`https://unison.betterlyrics.org/lyrics/search?q=${encodeURIComponent(fullQuery)}`, {}, 8000);
+        if (!r.ok) return;
+        const d = await r.json();
+        const items = Array.isArray(d?.data) ? d.data.slice(0, 5) : [];
+        items.forEach(it => {
+          if (!it || !it.id) return;
+          const st = String(it.syncType || '').toLowerCase();
+          const syncType = (st.includes('rich') || st.includes('word') || st.includes('syllable')) ? 'word' : (st.includes('line') || it.format === 'ttml' || it.format === 'lrc' ? 'line' : 'plain');
+          results.push({
+            syncType,
+            source: 'Unison',
+            title: it.song || title,
+            artist: it.artist || artist,
+            extra: it.duration ? fmtShortSec(it.duration) : '',
+            attribution: {
+              songUrl: it.videoId ? `https://unison.betterlyrics.org/song/${encodeURIComponent(it.videoId)}` : 'https://unison.betterlyrics.org/',
+              submitterName: it.submitter?.displayName || '',
+              submitterUrl: it.submitter?.keyId ? `https://unison.betterlyrics.org/curator/${encodeURIComponent(it.submitter.keyId)}` : '',
+            },
+            cacheKey: `unison:${it.id}`,
+            loadText: async () => {
+              const lr = await fetchWithTimeout(`https://unison.betterlyrics.org/lyrics/${encodeURIComponent(it.id)}`, {}, 10000);
+              if (!lr.ok) throw new Error(`HTTP ${lr.status}`);
+              const ld = await lr.json();
+              return ld?.data?.lyrics || '';
+            },
+          });
+        });
+      } catch {}
+    })(),
+
+    // 4. Apple Music via Paxsenix (iTunes track lookup -> raw TTML)
+    (async () => {
+      try {
+        const sr = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(fullQuery)}&entity=song&limit=2`, {}, 7000);
+        if (!sr.ok) return;
+        const sd = await sr.json();
+        const tracks = Array.isArray(sd?.results) ? sd.results.slice(0, 2) : [];
+        await Promise.allSettled(tracks.map(async tr => {
+          if (!tr.trackId) return;
+          const lr = await fetchWithTimeout(`https://lyrics.paxsenix.org/apple-music/lyrics?id=${encodeURIComponent(tr.trackId)}`, {}, 9000);
+          if (!lr.ok) return;
+          const ld = await lr.json();
+          const txt = ld?.ttmlContent || ld?.elrc || ld?.lrc || '';
+          if (!txt) return;
+          const tLower = String(ld?.type || '').toLowerCase();
+          const isWord = tLower === 'syllable' || tLower === 'word' || /<span[^>]+begin=/i.test(txt);
+          const syncType = isWord ? 'word' : (ld?.ttmlContent || ld?.lrc ? 'line' : 'plain');
+          results.push({
+            syncType,
+            source: 'Apple Music (Paxsenix)',
+            title: tr.trackName || title,
+            artist: tr.artistName || artist,
+            extra: tr.trackTimeMillis ? fmtShortSec(Math.round(tr.trackTimeMillis / 1000)) : '',
+            text: txt,
+          });
+        }));
+      } catch {}
+    })(),
+
+    // 5. AMLL TTML DB (community word-synced TTML index, cached in memory)
+    (async () => {
+      try {
+        const idx = await getAmllIndex();
+        if (!idx.length) return;
+        const hits = [];
+        for (const it of idx) {
+          const titleOk = it._t.includes(qTitle) || (it._t.length >= 3 && qTitle.includes(it._t));
+          const artistOk = !qArtist || it._a.includes(qArtist);
+          if (titleOk && artistOk) {
+            hits.push(it);
+            if (hits.length >= 4) break;
+          }
+        }
+        hits.forEach(it => {
+          const fileUrl = `https://raw.githubusercontent.com/amll-dev/amll-ttml-db/main/raw-lyrics/${encodeURIComponent(it.file)}`;
+          results.push({
+            syncType: 'word',
+            source: 'AMLL TTML DB',
+            title: it.title,
+            artist: it.artist,
+            extra: it.album || 'Community TTML',
+            cacheKey: `amll:${it.file}`,
+            loadText: async () => {
+              const lr = await fetchWithTimeout(fileUrl, {}, 10000);
+              if (!lr.ok) throw new Error(`HTTP ${lr.status}`);
+              return await lr.text();
+            },
+          });
+        });
+      } catch {}
+    })(),
+
+    // 6. LRCLIB (open synced LRC database)
+    (async () => {
+      try {
+        const r = await fetchWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(fullQuery)}`, {}, 8000);
         if (!r.ok) return;
         const arr = await r.json();
         (Array.isArray(arr) ? arr.slice(0, 5) : []).forEach(it => {
           const txt = it.syncedLyrics || it.plainLyrics;
           if (!txt) return;
           results.push({
-            source: it.syncedLyrics ? 'LRCLIB (Synced)' : 'LRCLIB (Plain)',
+            syncType: it.syncedLyrics ? 'line' : 'plain',
+            source: 'LRCLIB',
             title: it.trackName || title,
             artist: it.artistName || artist,
             extra: it.duration ? fmtShortSec(it.duration) : '',
@@ -3075,61 +3479,31 @@ async function searchLyricsProviders() {
         });
       } catch {}
     })(),
-    // lyrics.ovh
+
+    // 7. lyrics.ovh (plain fallback)
     artist ? (async () => {
       try {
-        const r = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`);
+        const r = await fetchWithTimeout(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`, {}, 7000);
         if (!r.ok) return;
         const d = await r.json();
         if (d && d.lyrics) {
-          results.push({ source: 'lyrics.ovh (Plain)', title, artist, extra: '', text: d.lyrics });
+          results.push({ syncType: 'plain', source: 'lyrics.ovh', title, artist, extra: '', text: d.lyrics });
         }
       } catch {}
     })() : Promise.resolve(),
   ];
 
-  await Promise.all(tasks);
+  await Promise.allSettled(tasks);
   btn.disabled = false;
 
-  if (!results.length) {
-    box.innerHTML = '<p class="sub">No results found from your library or browser APIs. Try one of the launcher links below and drop the file into Library or Converter.</p>';
-    return;
-  }
-  box.innerHTML = '';
-  results.forEach(res => {
-    const el = document.createElement('div');
-    el.className = 'item';
-    el.innerHTML = `<div class="item-meta"><div class="item-title"></div><div class="item-sub"></div></div><div class="item-actions"></div>`;
-    el.querySelector('.item-title').textContent = res.title;
-    el.querySelector('.item-sub').textContent = `${res.artist || 'Unknown'} • ${res.source}${res.extra ? ' • ' + res.extra : ''}`;
-    const act = el.querySelector('.item-actions');
-    if (res.entry) {
-      act.append(
-        mkBtn('Preview', 'sm teal', () => openEntryIn(res.entry, 'studio')),
-        mkBtn('Convert', 'sm', () => openEntryIn(res.entry, 'converter')),
-        mkBtn('Import', 'sm primary', () => openEntryIn(res.entry, 'library')),
-      );
-    } else {
-      act.append(
-        mkBtn('Preview', 'sm teal', () => {
-          setActiveLyric(res.text, { title: res.title, artist: res.artist, source: res.source });
-          switchView('studio');
-          toast('Loaded into all studios — ready to preview!', 'ok');
-        }),
-        mkBtn('Convert', 'sm', () => {
-          setActiveLyric(res.text, { title: res.title, artist: res.artist, source: res.source });
-          switchView('converter');
-          toast('Loaded into all studios & Converter!', 'ok');
-        }),
-        mkBtn('Import', 'sm primary', () => {
-          setActiveLyric(res.text, { title: res.title, artist: res.artist, source: res.source });
-          switchView('library');
-          libPreviewClamp();
-        }),
-      );
-    }
-    box.appendChild(el);
+  // Sort: In Repo -> Word synced -> Line synced -> Plain, preserving provider order within each tier
+  results.sort((a, b) => classifySyncRank(a.syncType) - classifySyncRank(b.syncType));
+  lastFindResults = results;
+  activeFindFilter = 'all';
+  document.querySelectorAll('.filter-chip[data-ffilter]').forEach(ch => {
+    ch.classList.toggle('active', ch.dataset.ffilter === 'all');
   });
+  renderFindResults();
 }
 
 async function fetchDirectUrl() {
