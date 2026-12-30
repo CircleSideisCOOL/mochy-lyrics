@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml"
+    xmlns:itunes="http://music.apple.com/lyric-ttml-internal"
+    xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
+    itunes:timing="Word"
+    xml:lang="tl">
+  <head>
+    <metadata>
+      <ttm:title>14</ttm:title>
+      <ttm:agent type="person" xml:id="v1">
+        <ttm:name type="full">Silent Sanctuary</ttm:name>
+      </ttm:agent>
+    </metadata>
+  </head>
+  <body dur="06:01.813">
+    <div begin="00:37.595" end="06:01.813">
+      <p begin="00:37.595" end="00:44.364" itunes:key="L1" ttm:agent="v1">Inaayos ko ang iyong isipan</p>
+      <p begin="00:44.637" end="00:48.956" itunes:key="L2" ttm:agent="v1">Ngunit hindi ka nakikinig</p>
+      <p begin="00:49.193" end="00:54.841" itunes:key="L3" ttm:agent="v1">Lahat na ng bagay ay aking ginawa</p>
+      <p begin="00:54.890" end="00:58.303" itunes:key="L4" ttm:agent="v1">Ngunit wala pa rin</p>
+      <p begin="01:00.097" end="01:06.774" itunes:key="L5" ttm:agent="v1">Ilang beses ko bang sasabihin na</p>
+      <p begin="01:06.810" end="01:11.091" itunes:key="L6" ttm:agent="v1">Wala nang kwentang nakaraan</p>
+      <p begin="01:11.254" end="01:19.339" itunes:key="L7" ttm:agent="v1">Pero iyong pinipilit</p>
+      <p begin="01:19.633" end="01:26.170" itunes:key="L8" ttm:agent="v1">Ikaw lang ang nais kong makasama</p>
+      <p begin="01:26.396" end="01:30.636" itunes:key="L9" ttm:agent="v1">Wala na 'kong gusto pang balikan</p>
+      <p begin="01:30.674" end="01:37.143" itunes:key="L10" ttm:agent="v1">Kahit ako'y papiliin ikaw ay umasang</p>
+      <p begin="01:37.249" end="01:42.606" itunes:key="L11" ttm:agent="v1">Gusto kong makapiling</p>
+      <p begin="01:44.479" end="01:49.701" itunes:key="L12" ttm:agent="v1">Lagi na lang tayong nag aaway</p>
+      <p begin="01:50.031" end="01:55.256" itunes:key="L13" ttm:agent="v1">Kahit 'di dapat pag awayan</p>
+      <p begin="01:55.538" end="02:01.935" itunes:key="L14" ttm:agent="v1">Tuwing ika'y lumuluha ako'y nasasaktan</p>
+      <p begin="02:02.214" end="02:06.213" itunes:key="L15" ttm:agent="v1">'Pag nakikita kang ganyan</p>
+      <p begin="02:06.686" end="02:12.083" itunes:key="L16" ttm:agent="v1">Sige na, tahan na</p>
+      <p begin="02:12.366" end="02:17.368" itunes:key="L17" ttm:agent="v1">Dahil mahal na mahal kita</p>
+      <p begin="02:17.732" end="02:26.217" itunes:key="L18" ttm:agent="v1">Ikaw lang kasi, maniwala ka, aah</p>
+      <p begin="02:26.237" end="02:32.768" itunes:key="L19" ttm:agent="v1">Ikaw lang ang nais kong makasama</p>
+      <p begin="02:33.053" end="02:37.374" itunes:key="L20" ttm:agent="v1">Wala na 'kong gusto pang balikan</p>
+      <p begin="02:37.402" end="02:43.762" itunes:key="L21" ttm:agent="v1">Kahit ako'y papiliin ikaw ay umasang</p>
+      <p begin="02:44.002" end="02:50.363" itunes:key="L22" ttm:agent="v1">Gusto 'kong makapiling</p>
+      <p begin="02:51.238" end="02:56.465" itunes:key="L23" ttm:agent="v1">Pero bakit ganyan</p>
+      <p begin="02:56.851" end="03:01.842" itunes:key="L24" ttm:agent="v1">Tayo ay napaglalaruan</p>
+      <p begin="03:02.116" end="03:13.734" itunes:key="L25" ttm:agent="v1">Siguro nga'y sadyang ganyan, aah</p>
+      <p begin="03:59.598" end="04:06.686" itunes:key="L26" ttm:agent="v1">Ikaw lang ang nais kong makasama</p>
+      <p begin="04:06.970" end="04:11.601" itunes:key="L27" ttm:agent="v1">Wala na 'kong gusto pang balikan</p>
+      <p begin="04:11.645" end="04:18.620" itunes:key="L28" ttm:agent="v1">Kahit ako'y papiliin ikaw ay umasang</p>
+      <p begin="04:18.857" end="04:24.720" itunes:key="L29" ttm:agent="v1">Gusto kong makapiling</p>
+      <p begin="04:28.864" end="04:39.147" itunes:key="L30" ttm:agent="v1">Ibibigay ko ang lahat</p>
+      <p begin="04:40.413" end="04:51.410" itunes:key="L31" ttm:agent="v1">Pati na rin ang 'yong pangarap</p>
+      <p begin="04:51.853" end="05:00.319" itunes:key="L32" ttm:agent="v1">Sasamahan kita kahit saan</p>
+      <p begin="05:00.339" end="05:06.264" itunes:key="L33" ttm:agent="v1">Kahit saan</p>
+      <p begin="05:06.798" end="05:13.489" itunes:key="L34" ttm:agent="v1">Ikaw lang ang nais kong makasama</p>
+      <p begin="05:13.720" end="05:18.081" itunes:key="L35" ttm:agent="v1">Wala na 'kong gusto pang balikan</p>
+      <p begin="05:18.101" end="05:24.751" itunes:key="L36" ttm:agent="v1">Kahit ako'y papiliin ikaw ay umasang</p>
+      <p begin="05:24.848" end="05:33.712" itunes:key="L37" ttm:agent="v1">Gusto kong makapiling</p>
+    </div>
+  </body>
+</tt>
