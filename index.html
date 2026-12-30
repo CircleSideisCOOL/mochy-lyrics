@@ -1617,6 +1617,7 @@
           <textarea id="stRawLyrics" style="min-height:120px;" placeholder="Paste plain lyrics here and tap Load Lines..."></textarea>
           <div class="btns">
             <button class="btn sm primary" onclick="stLoadFromRaw()">Load Lines</button>
+            <button class="btn sm teal" id="stAutoSyncAudioBtn" onclick="stAutoSyncFromAudio()">Auto-Word-Sync (Audio)</button>
             <button class="btn sm" onclick="stAutoTimeAll()">Auto-Time All</button>
             <button class="btn sm" onclick="stApplyActiveClamp()">Apply Clamp Preset</button>
           </div>
@@ -3796,22 +3797,28 @@ document.getElementById('stSeek').addEventListener('input', (e) => {
 document.getElementById('stSpeed').addEventListener('change', (e) => {
   stAudio.playbackRate = parseFloat(e.target.value) || 1;
 });
+let stAudioRawFile = null;
+let stVocalEnvCache = null; // { hopSec, rms: Float32Array, onset: Float32Array, duration: number, fileName: string }
 document.getElementById('stAudioFile').addEventListener('change', (e) => {
   const f = e.target.files[0];
   if (!f) return;
   stVirtualPlaying = false;
+  stAudioRawFile = f;
+  stVocalEnvCache = null;
   stAudio.src = URL.createObjectURL(f);
   stAudio.playbackRate = parseFloat(document.getElementById('stSpeed').value) || 1;
   stHasAudio = true;
   document.getElementById('stClockBadge').textContent = `Audio: ${f.name.slice(0, 24)}`;
   document.getElementById('stClearAudioBtn').classList.remove('hidden');
   document.getElementById('stPlayBtn').textContent = 'Play';
-  toast(`Loaded audio: ${f.name}`, 'ok');
+  toast(`Loaded audio: ${f.name} — tap Auto-Word-Sync (Audio) to align!`, 'ok');
 });
 function stClearAudio() {
   stAudio.pause();
   stAudio.removeAttribute('src');
   stAudio.load();
+  stAudioRawFile = null;
+  stVocalEnvCache = null;
   stHasAudio = false;
   stVirtualPlaying = false;
   stVirtualTime = 0;
@@ -3892,6 +3899,249 @@ function stAutoTimeAll() {
   stLines.forEach((_, i) => stAutoTimeLine(i, i * per, (i + 1) * per - 0.1));
   stRenderLines();
   toast('Auto-timed all lines!', 'ok');
+}
+
+function stEstimateSyllables(word) {
+  const clean = String(word || '').toLowerCase().replace(/[^a-zà-öø-ÿ]/g, '');
+  if (!clean) return 1;
+  // Works cleanly for both Tagalog/OPM and English vowel clusters
+  const groups = clean.match(/[aeiouy]+/g);
+  let count = groups ? groups.length : 1;
+  if (clean.length > 3 && /[^aeiouy]e$/.test(clean) && !/(le|ye)$/.test(clean)) count = Math.max(1, count - 1);
+  return Math.max(1, count);
+}
+
+async function stExtractVocalEnvelope(file) {
+  if (stVocalEnvCache && stVocalEnvCache.fileName === file.name && stVocalEnvCache.fileSize === file.size) {
+    return stVocalEnvCache;
+  }
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) throw new Error('Web Audio API is not supported in this browser.');
+  const arrBuf = await file.arrayBuffer();
+  const ctx = new AudioCtx();
+  let decoded;
+  try {
+    decoded = await ctx.decodeAudioData(arrBuf);
+  } finally {
+    if (ctx.close) ctx.close().catch(() => {});
+  }
+
+  // Filter down to vocal frequencies (~280 Hz - 3.4 kHz) using OfflineAudioContext
+  const offline = new OfflineAudioContext(1, decoded.length, decoded.sampleRate);
+  const src = offline.createBufferSource();
+  src.buffer = decoded;
+
+  const hp = offline.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 280;
+  hp.Q.value = 0.7;
+
+  const lp = offline.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 3400;
+  lp.Q.value = 0.7;
+
+  src.connect(hp);
+  hp.connect(lp);
+  lp.connect(offline.destination);
+  src.start(0);
+
+  const filtered = await offline.startRendering();
+  const data = filtered.getChannelData(0);
+  const sr = filtered.sampleRate;
+  const hopSec = 0.01; // 10ms resolution
+  const hop = Math.max(1, Math.round(sr * hopSec));
+  const win = Math.max(hop, Math.round(sr * 0.025)); // 25ms RMS window
+  const nFrames = Math.max(1, Math.floor((data.length - win) / hop));
+  const rms = new Float32Array(nFrames);
+
+  for (let i = 0; i < nFrames; i++) {
+    const start = i * hop;
+    let sum = 0;
+    for (let j = 0; j < win; j++) {
+      const v = data[start + j];
+      sum += v * v;
+    }
+    rms[i] = Math.sqrt(sum / win);
+  }
+
+  // Smooth RMS slightly & compute positive energy onset (half-wave rectified derivative)
+  const smooth = new Float32Array(nFrames);
+  for (let i = 0; i < nFrames; i++) {
+    let acc = 0, cnt = 0;
+    for (let k = -2; k <= 2; k++) {
+      const idx = i + k;
+      if (idx >= 0 && idx < nFrames) { acc += rms[idx]; cnt++; }
+    }
+    smooth[i] = acc / cnt;
+  }
+
+  const onset = new Float32Array(nFrames);
+  for (let i = 1; i < nFrames; i++) {
+    const d = smooth[i] - smooth[i - 1];
+    onset[i] = d > 0 ? d : 0;
+  }
+
+  stVocalEnvCache = {
+    hopSec,
+    rms: smooth,
+    onset,
+    duration: decoded.duration,
+    fileName: file.name,
+    fileSize: file.size,
+  };
+  return stVocalEnvCache;
+}
+
+function stAlignLineWithEnvelope(line, nextLineBegin, env) {
+  const words = line.words;
+  if (!words || !words.length) return 0;
+  const lineStart = Math.max(0, line.begin ?? 0);
+  const rawEnd = line.end !== null && line.end > lineStart + 0.15 ? line.end : (nextLineBegin && nextLineBegin > lineStart + 0.3 ? nextLineBegin - 0.04 : lineStart + 3.0);
+  const lineEnd = Math.min(env.duration, nextLineBegin && nextLineBegin > lineStart + 0.25 ? Math.min(rawEnd, nextLineBegin - 0.02) : rawEnd);
+
+  const iStart = Math.max(0, Math.floor(lineStart / env.hopSec));
+  const iEnd = Math.min(env.rms.length - 1, Math.ceil(lineEnd / env.hopSec));
+  if (iEnd <= iStart + 4) {
+    stAutoTimeLine(stLines.indexOf(line), lineStart, lineEnd);
+    return 0;
+  }
+
+  // Find local peak RMS inside this line window to trim leading/trailing silence
+  let maxRms = 0;
+  let maxOnset = 0;
+  for (let i = iStart; i <= iEnd; i++) {
+    if (env.rms[i] > maxRms) maxRms = env.rms[i];
+    if (env.onset[i] > maxOnset) maxOnset = env.onset[i];
+  }
+
+  if (maxRms < 1e-4) {
+    stAutoTimeLine(stLines.indexOf(line), lineStart, lineEnd);
+    return 0;
+  }
+
+  const floor = maxRms * 0.14;
+  let actStart = iStart;
+  while (actStart < iEnd && env.rms[actStart] < floor) actStart++;
+  let actEnd = iEnd;
+  while (actEnd > actStart + 2 && env.rms[actEnd] < floor) actEnd--;
+
+  const tStart = Math.max(lineStart, actStart * env.hopSec);
+  const tEnd = Math.min(lineEnd, Math.max(tStart + 0.25, actEnd * env.hopSec));
+  const span = Math.max(0.25, tEnd - tStart);
+
+  // Syllable-weighted prior word starts
+  const weights = words.map(w => stEstimateSyllables(w.text) * 0.72 + Math.max(1, w.text.length) * 0.08);
+  const totalW = weights.reduce((a, b) => a + b, 0);
+
+  const priors = [];
+  let acc = 0;
+  for (let wi = 0; wi < words.length; wi++) {
+    priors.push(tStart + (acc / totalW) * span);
+    acc += weights[wi];
+  }
+
+  // Monotonically snap each word start to strongest nearby vocal onset peak
+  const starts = [];
+  let snapped = 0;
+  const minGap = 0.055;
+  for (let wi = 0; wi < words.length; wi++) {
+    if (wi === 0) {
+      starts.push(tStart);
+      if (actStart > iStart) snapped++;
+      continue;
+    }
+    const prev = starts[wi - 1];
+    const prior = priors[wi];
+    const nextPrior = wi + 1 < words.length ? priors[wi + 1] : tEnd;
+    const radius = Math.min(0.28, Math.max(0.08, (nextPrior - prev) * 0.42));
+    const searchLo = Math.max(prev + minGap, prior - radius);
+    const searchHi = Math.min(tEnd - 0.06, prior + radius);
+    const sLo = Math.max(iStart, Math.floor(searchLo / env.hopSec));
+    const sHi = Math.min(iEnd, Math.ceil(searchHi / env.hopSec));
+
+    let bestScore = -1;
+    let bestT = Math.max(prev + minGap, prior);
+    if (maxOnset > 0 && sHi > sLo) {
+      for (let i = sLo; i <= sHi; i++) {
+        const candT = i * env.hopSec;
+        const distNorm = Math.abs(candT - prior) / Math.max(0.05, radius);
+        const normOnset = env.onset[i] / maxOnset;
+        // Prefer strong local onset close to syllable-weighted prior
+        const score = normOnset - distNorm * 0.42;
+        if (score > bestScore) {
+          bestScore = score;
+          bestT = candT;
+        }
+      }
+      if (bestScore > 0.18) snapped++;
+      else bestT = Math.max(prev + minGap, prior);
+    }
+    starts.push(bestT);
+  }
+
+  // Assign word ends with Mochy 5ms zero-overlap guard
+  for (let wi = 0; wi < words.length; wi++) {
+    const s = starts[wi];
+    const rawWEnd = wi + 1 < words.length ? starts[wi + 1] - 0.005 : tEnd;
+    words[wi].begin = s;
+    words[wi].end = Math.max(s + 0.04, rawWEnd);
+  }
+  line.begin = words[0].begin;
+  line.end = words[words.length - 1].end;
+  return snapped;
+}
+
+async function stAutoSyncFromAudio() {
+  if (!stAudioRawFile) {
+    toast('Load an audio file first (tap Load Audio above).', 'warn');
+    return;
+  }
+  if (!stLines.length) stLoadFromRaw();
+  if (!stLines.length) {
+    toast('Import line-synced lyrics or paste lines first.', 'warn');
+    return;
+  }
+
+  const btn = document.getElementById('stAutoSyncAudioBtn');
+  const origText = btn ? btn.textContent : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Analyzing audio…';
+  }
+
+  try {
+    const env = await stExtractVocalEnvelope(stAudioRawFile);
+
+    // If lyrics have no line timings yet, spread evenly across song duration first
+    const hasTimes = stLines.some(l => l.begin !== null && isFinite(l.begin));
+    if (!hasTimes) {
+      const per = env.duration / stLines.length;
+      stLines.forEach((l, i) => { l.begin = i * per; l.end = (i + 1) * per - 0.08; });
+      toast('Tip: Import line-synced .lrc/.ttml for much tighter accuracy!', 'warn');
+    }
+
+    let totalWords = 0;
+    let totalSnapped = 0;
+    for (let li = 0; li < stLines.length; li++) {
+      const nextBegin = li + 1 < stLines.length && stLines[li + 1].begin !== null ? stLines[li + 1].begin : null;
+      totalWords += stLines[li].words.length;
+      totalSnapped += stAlignLineWithEnvelope(stLines[li], nextBegin, env);
+    }
+
+    stCursor = { li: 0, wi: 0 };
+    lastActiveLi = -2;
+    stRenderLines();
+    stSetTime(stLines[0].begin ? Math.max(0, stLines[0].begin - 0.4) : 0);
+    toast(`Synced ${totalWords} words across ${stLines.length} lines (${totalSnapped} snapped to vocal onsets)!`, 'ok');
+  } catch (e) {
+    toast(`Audio analysis failed: ${e.message}`, 'err');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origText || 'Auto-Word-Sync (Audio)';
+    }
+  }
 }
 
 function stRecalc(line) {
