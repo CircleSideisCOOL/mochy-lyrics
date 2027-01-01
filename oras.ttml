@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml"
+    xmlns:itunes="http://music.apple.com/lyric-ttml-internal"
+    xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
+    itunes:timing="Word"
+    xml:lang="tl">
+  <head>
+    <metadata>
+      <ttm:title>Oras</ttm:title>
+      <ttm:agent type="person" xml:id="v1">
+        <ttm:name type="full">Calein</ttm:name>
+      </ttm:agent>
+    </metadata>
+  </head>
+  <body dur="04:20.093">
+    <div begin="00:30.005" end="04:20.093">
+      <p begin="00:30.005" end="00:39.000" itunes:key="L1" ttm:agent="v1"><span begin="00:30.005" end="00:31.445">'Di</span> <span begin="00:31.450" end="00:32.745">ko</span> <span begin="00:32.750" end="00:35.545">akalain</span> <span begin="00:35.550" end="00:36.245">na</span> <span begin="00:36.250" end="00:36.845">ang</span> <span begin="00:36.850" end="00:39.000">hirap</span></p>
+      <p begin="00:41.577" end="00:51.000" itunes:key="L2" ttm:agent="v1"><span begin="00:41.577" end="00:44.045">Makita</span> <span begin="00:44.050" end="00:45.245">kong</span> <span begin="00:45.250" end="00:46.845">iba</span> <span begin="00:46.850" end="00:47.545">ang</span> <span begin="00:47.550" end="00:48.345">'yong</span> <span begin="00:48.350" end="00:51.000">kayakap</span></p>
+      <p begin="00:52.289" end="00:56.350" itunes:key="L3" ttm:agent="v1"><span begin="00:52.289" end="00:54.145">Tumatakbo</span> <span begin="00:54.150" end="00:54.645">ang</span> <span begin="00:54.650" end="00:56.350">oras</span></p>
+      <p begin="00:58.083" end="01:03.450" itunes:key="L4" ttm:agent="v1"><span begin="00:58.083" end="00:59.245">Ako</span> <span begin="00:59.250" end="01:00.145">ba'y</span> <span begin="01:00.150" end="01:03.450">makikiusap</span></p>
+      <p begin="01:29.632" end="01:39.600" itunes:key="L5" ttm:agent="v1"><span begin="01:29.632" end="01:33.145">Pangako</span> <span begin="01:33.150" end="01:34.345">ko'y</span> <span begin="01:34.350" end="01:35.245">'di</span> <span begin="01:35.250" end="01:39.600">kakalimutan</span></p>
+      <p begin="01:41.579" end="01:51.300" itunes:key="L6" ttm:agent="v1"><span begin="01:41.579" end="01:44.445">Pagsuyo</span> <span begin="01:44.450" end="01:45.245">ko</span> <span begin="01:45.250" end="01:46.845">sa'yo</span> <span begin="01:46.850" end="01:47.545">ay</span> <span begin="01:47.550" end="01:48.845">aking</span> <span begin="01:48.850" end="01:51.300">lihim</span></p>
+      <p begin="01:52.301" end="01:56.350" itunes:key="L7" ttm:agent="v1"><span begin="01:52.301" end="01:54.145">Tumatakbo</span> <span begin="01:54.150" end="01:54.645">ang</span> <span begin="01:54.650" end="01:56.350">oras</span></p>
+      <p begin="01:58.133" end="02:03.450" itunes:key="L8" ttm:agent="v1"><span begin="01:58.133" end="01:59.245">Ako</span> <span begin="01:59.250" end="02:00.145">ba'y</span> <span begin="02:00.150" end="02:03.450">makikiusap</span></p>
+      <p begin="02:05.798" end="02:08.850" itunes:key="L9" ttm:agent="v1"><span begin="02:05.798" end="02:06.445">Sana</span> <span begin="02:06.450" end="02:07.495">mabigyan</span> <span begin="02:07.500" end="02:07.845">ng</span> <span begin="02:07.850" end="02:08.850">oras</span></p>
+      <p begin="02:08.959" end="02:11.850" itunes:key="L10" ttm:agent="v1"><span begin="02:08.959" end="02:10.545">Maiparamdam</span> <span begin="02:10.550" end="02:10.945">ang</span> <span begin="02:10.950" end="02:11.850">aking</span></p>
+      <p begin="02:11.947" end="02:14.600" itunes:key="L11" ttm:agent="v1"><span begin="02:11.947" end="02:12.745">Lihim</span> <span begin="02:12.750" end="02:13.095">na</span> <span begin="02:13.100" end="02:14.600">pag-ibig</span></p>
+      <p begin="02:17.767" end="02:20.950" itunes:key="L12" ttm:agent="v1"><span begin="02:17.767" end="02:18.445">Sana</span> <span begin="02:18.450" end="02:19.495">mabigyan</span> <span begin="02:19.500" end="02:19.875">ng</span> <span begin="02:19.880" end="02:20.950">oras</span></p>
+      <p begin="02:21.067" end="02:23.950" itunes:key="L13" ttm:agent="v1"><span begin="02:21.067" end="02:22.645">Maiparamdam</span> <span begin="02:22.650" end="02:23.045">ang</span> <span begin="02:23.050" end="02:23.950">aking</span></p>
+      <p begin="02:24.053" end="02:26.620" itunes:key="L14" ttm:agent="v1"><span begin="02:24.053" end="02:24.845">Lihim</span> <span begin="02:24.850" end="02:25.195">na</span> <span begin="02:25.200" end="02:26.620">pag-ibig</span></p>
+      <p begin="02:55.305" end="02:59.250" itunes:key="L15" ttm:agent="v1"><span begin="02:55.305" end="02:57.095">Tumatakbo</span> <span begin="02:57.100" end="02:57.595">ang</span> <span begin="02:57.600" end="02:59.250">oras</span></p>
+      <p begin="03:01.055" end="03:06.200" itunes:key="L16" ttm:agent="v1"><span begin="03:01.055" end="03:02.145">Ako</span> <span begin="03:02.150" end="03:03.045">ba'y</span> <span begin="03:03.050" end="03:06.200">makikiusap</span></p>
+      <p begin="03:08.818" end="03:11.920" itunes:key="L17" ttm:agent="v1"><span begin="03:08.818" end="03:09.475">Sana</span> <span begin="03:09.480" end="03:10.515">mabigyan</span> <span begin="03:10.520" end="03:10.895">ng</span> <span begin="03:10.900" end="03:11.920">oras</span></p>
+      <p begin="03:12.040" end="03:14.780" itunes:key="L18" ttm:agent="v1"><span begin="03:12.040" end="03:13.545">Maiparamdam</span> <span begin="03:13.550" end="03:13.915">ang</span> <span begin="03:13.920" end="03:14.780">aking</span></p>
+      <p begin="03:14.873" end="03:17.700" itunes:key="L19" ttm:agent="v1"><span begin="03:14.873" end="03:15.715">Lihim</span> <span begin="03:15.720" end="03:16.075">na</span> <span begin="03:16.080" end="03:17.700">pag-ibig</span></p>
+      <p begin="03:20.803" end="03:23.860" itunes:key="L20" ttm:agent="v1"><span begin="03:20.803" end="03:21.445">Sana</span> <span begin="03:21.450" end="03:22.475">mabigyan</span> <span begin="03:22.480" end="03:22.845">ng</span> <span begin="03:22.850" end="03:23.860">oras</span></p>
+      <p begin="03:23.975" end="03:26.880" itunes:key="L21" ttm:agent="v1"><span begin="03:23.975" end="03:25.545">Maiparamdam</span> <span begin="03:25.550" end="03:25.945">ang</span> <span begin="03:25.950" end="03:26.880">aking</span></p>
+      <p begin="03:27.008" end="03:29.750" itunes:key="L22" ttm:agent="v1"><span begin="03:27.008" end="03:27.845">Lihim</span> <span begin="03:27.850" end="03:28.195">na</span> <span begin="03:28.200" end="03:29.750">pag-ibig</span></p>
+      <p begin="03:32.731" end="03:35.850" itunes:key="L23" ttm:agent="v1"><span begin="03:32.731" end="03:33.395">Sana</span> <span begin="03:33.400" end="03:34.445">mabigyan</span> <span begin="03:34.450" end="03:34.815">ng</span> <span begin="03:34.820" end="03:35.850">oras</span></p>
+      <p begin="03:35.972" end="03:38.780" itunes:key="L24" ttm:agent="v1"><span begin="03:35.972" end="03:37.495">Maiparamdam</span> <span begin="03:37.500" end="03:37.875">ang</span> <span begin="03:37.880" end="03:38.780">aking</span></p>
+      <p begin="03:38.977" end="03:41.780" itunes:key="L25" ttm:agent="v1"><span begin="03:38.977" end="03:39.815">Lihim</span> <span begin="03:39.820" end="03:40.175">na</span> <span begin="03:40.180" end="03:41.780">pag-ibig</span></p>
+      <p begin="03:44.758" end="03:47.900" itunes:key="L26" ttm:agent="v1"><span begin="03:44.758" end="03:45.445">Sana</span> <span begin="03:45.450" end="03:46.495">mabigyan</span> <span begin="03:46.500" end="03:46.875">ng</span> <span begin="03:46.880" end="03:47.900">oras</span></p>
+      <p begin="03:48.029" end="03:50.820" itunes:key="L27" ttm:agent="v1"><span begin="03:48.029" end="03:49.545">Maiparamdam</span> <span begin="03:49.550" end="03:49.915">ang</span> <span begin="03:49.920" end="03:50.820">aking</span></p>
+      <p begin="03:50.936" end="03:53.650" itunes:key="L28" ttm:agent="v1"><span begin="03:50.936" end="03:51.745">Lihim</span> <span begin="03:51.750" end="03:52.095">na</span> <span begin="03:52.100" end="03:53.650">pag-ibig</span></p>
+      <p begin="03:56.810" end="03:59.860" itunes:key="L29" ttm:agent="v1"><span begin="03:56.810" end="03:57.445">Sana</span> <span begin="03:57.450" end="03:58.475">mabigyan</span> <span begin="03:58.480" end="03:58.845">ng</span> <span begin="03:58.850" end="03:59.860">oras</span></p>
+      <p begin="03:59.983" end="04:02.750" itunes:key="L30" ttm:agent="v1"><span begin="03:59.983" end="04:01.475">Maiparamdam</span> <span begin="04:01.480" end="04:01.845">ang</span> <span begin="04:01.850" end="04:02.750">aking</span></p>
+      <p begin="04:02.868" end="04:05.650" itunes:key="L31" ttm:agent="v1"><span begin="04:02.868" end="04:03.715">Lihim</span> <span begin="04:03.720" end="04:04.075">na</span> <span begin="04:04.080" end="04:05.650">pag-ibig</span></p>
+      <p begin="04:08.823" end="04:11.900" itunes:key="L32" ttm:agent="v1"><span begin="04:08.823" end="04:09.475">Sana</span> <span begin="04:09.480" end="04:10.495">mabigyan</span> <span begin="04:10.500" end="04:10.875">ng</span> <span begin="04:10.880" end="04:11.900">oras</span></p>
+      <p begin="04:12.022" end="04:14.850" itunes:key="L33" ttm:agent="v1"><span begin="04:12.022" end="04:13.545">Maiparamdam</span> <span begin="04:13.550" end="04:13.945">ang</span> <span begin="04:13.950" end="04:14.850">aking</span></p>
+      <p begin="04:14.982" end="04:16.340" itunes:key="L34" ttm:agent="v1"><span begin="04:14.982" end="04:15.375">Lihim</span> <span begin="04:15.380" end="04:15.575">na</span> <span begin="04:15.580" end="04:16.340">pag-ibig</span></p>
+    </div>
+  </body>
+</tt>
