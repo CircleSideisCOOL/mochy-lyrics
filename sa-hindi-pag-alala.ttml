@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml"
+    xmlns:itunes="http://music.apple.com/lyric-ttml-internal"
+    xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
+    itunes:timing="Word"
+    xml:lang="tl">
+  <head>
+    <metadata>
+      <ttm:title>Sa Hindi Pag-Alala</ttm:title>
+      <ttm:agent type="person" xml:id="v1">
+        <ttm:name type="full">Munimuni</ttm:name>
+      </ttm:agent>
+    </metadata>
+  </head>
+  <body dur="04:08.000">
+    <div begin="00:00.460" end="04:08.000">
+      <p begin="00:00.460" end="00:03.432" itunes:key="L1"><span begin="00:00.460" end="00:02.312">Kakalimutan</span> <span begin="00:02.317" end="00:03.102">na</span> <span begin="00:03.107" end="00:03.432">kita</span></p>
+      <p begin="00:07.670" end="00:14.886" itunes:key="L2"><span begin="00:07.670" end="00:09.291">Siguraduhin</span> <span begin="00:09.296" end="00:10.127">mong</span> <span begin="00:10.132" end="00:11.566">hindi</span> <span begin="00:11.571" end="00:12.124">talaga</span> <span begin="00:12.129" end="00:13.703">pwedeng</span> <span begin="00:13.708" end="00:14.886">tayo</span></p>
+      <p begin="00:18.390" end="00:21.919" itunes:key="L3"><span begin="00:18.390" end="00:19.453">Napag-</span> <span begin="00:19.458" end="00:20.614">isipan</span> <span begin="00:20.619" end="00:21.264">mo</span> <span begin="00:21.269" end="00:21.589">na</span> <span begin="00:21.594" end="00:21.919">ba?</span></p>
+      <p begin="00:25.380" end="00:28.863" itunes:key="L4"><span begin="00:25.380" end="00:26.722">Dahil</span> <span begin="00:26.727" end="00:27.790">kakalimutan</span> <span begin="00:27.795" end="00:28.812">na</span> <span begin="00:28.817" end="00:28.863">kita</span></p>
+      <p begin="00:31.020" end="00:31.902" itunes:key="L5"><span begin="00:31.020" end="00:31.805">Heto</span> <span begin="00:31.810" end="00:31.902">na</span></p>
+      <p begin="00:38.120" end="00:41.871" itunes:key="L6"><span begin="00:38.120" end="00:38.533">Heto</span> <span begin="00:38.538" end="00:41.871">na</span></p>
+      <p begin="00:46.380" end="00:50.142" itunes:key="L7"><span begin="00:46.380" end="00:48.836">Kakalimutan</span> <span begin="00:48.841" end="00:49.255">ko</span> <span begin="00:49.260" end="00:49.580">na</span> <span begin="00:49.585" end="00:50.142">rin</span></p>
+      <p begin="00:53.880" end="01:02.167" itunes:key="L8"><span begin="00:53.880" end="00:54.015">Mga</span> <span begin="00:54.020" end="00:55.686">sinabi</span> <span begin="00:55.691" end="00:56.569">mong</span> <span begin="00:56.574" end="00:56.755">wala</span> <span begin="00:56.760" end="00:58.287">palang</span> <span begin="00:58.292" end="00:59.541">ibig</span> <span begin="00:59.546" end="01:02.167">sabihin</span></p>
+      <p begin="01:04.400" end="01:08.052" itunes:key="L9"><span begin="01:04.400" end="01:05.092">Pati</span> <span begin="01:05.097" end="01:05.603">na</span> <span begin="01:05.608" end="01:06.160">rin</span> <span begin="01:06.165" end="01:07.111">ang</span> <span begin="01:07.116" end="01:07.599">'yong</span> <span begin="01:07.604" end="01:08.052">ngiti</span></p>
+      <p begin="01:11.600" end="01:15.240" itunes:key="L10"><span begin="01:11.600" end="01:12.106">At</span> <span begin="01:12.111" end="01:12.246">mga</span> <span begin="01:12.251" end="01:13.871">luha</span> <span begin="01:13.876" end="01:13.964">sa</span> <span begin="01:13.969" end="01:14.800">'yong</span> <span begin="01:14.805" end="01:15.240">paghikbi</span></p>
+      <p begin="01:17.360" end="01:18.150" itunes:key="L11"><span begin="01:17.360" end="01:18.006">Heto</span> <span begin="01:18.011" end="01:18.150">na</span></p>
+      <p begin="01:24.330" end="01:27.920" itunes:key="L12"><span begin="01:24.330" end="01:24.929">Heto</span> <span begin="01:24.934" end="01:27.920">na</span></p>
+      <p begin="01:33.060" end="01:37.337" itunes:key="L13"><span begin="01:33.060" end="01:34.866">Buburahin</span> <span begin="01:34.871" end="01:35.330">na</span> <span begin="01:35.335" end="01:36.027">sa</span> <span begin="01:36.032" end="01:37.337">isip</span></p>
+      <p begin="01:39.920" end="01:47.999" itunes:key="L14"><span begin="01:39.920" end="01:40.054">Ang</span> <span begin="01:40.059" end="01:40.983">hugis</span> <span begin="01:40.988" end="01:41.308">ng</span> <span begin="01:41.313" end="01:41.866">iyong</span> <span begin="01:41.871" end="01:42.005">mga</span> <span begin="01:42.010" end="01:44.327">mata</span> <span begin="01:44.332" end="01:44.698">sa</span> <span begin="01:44.703" end="01:45.627">'yong</span> <span begin="01:45.632" end="01:47.999">pagtawa</span></p>
+      <p begin="01:50.550" end="01:54.808" itunes:key="L15"><span begin="01:50.550" end="01:50.730">Kung</span> <span begin="01:50.735" end="01:50.870">pa'no</span> <span begin="01:50.875" end="01:52.031">ka</span> <span begin="01:52.036" end="01:52.681">ba</span> <span begin="01:52.686" end="01:54.808">manamit</span></p>
+      <p begin="01:57.750" end="02:01.182" itunes:key="L16"><span begin="01:57.750" end="01:58.581">Pati</span> <span begin="01:58.586" end="01:58.953">kung</span> <span begin="01:58.958" end="01:59.278">pa'no</span> <span begin="01:59.283" end="01:59.417">ka</span> <span begin="01:59.422" end="02:00.343">ba</span> <span begin="02:00.348" end="02:01.182">umidlip</span></p>
+      <p begin="02:03.780" end="02:05.360" itunes:key="L17"><span begin="02:03.780" end="02:04.146">Heto</span> <span begin="02:04.151" end="02:05.360">na</span></p>
+      <p begin="02:10.670" end="02:14.191" itunes:key="L18"><span begin="02:10.670" end="02:10.897">Heto</span> <span begin="02:10.902" end="02:14.191">na</span></p>
+      <p begin="02:17.764" end="02:19.087" itunes:key="L19"><span begin="02:17.764" end="02:18.536">Heto</span> <span begin="02:18.541" end="02:19.087">na</span></p>
+      <p begin="02:24.879" end="02:27.097" itunes:key="L20"><span begin="02:24.879" end="02:26.052">Heto</span> <span begin="02:26.057" end="02:27.097">na</span></p>
+      <p begin="02:33.760" end="02:38.154" itunes:key="L21"><span begin="02:33.760" end="02:35.194">Paalam</span> <span begin="02:35.199" end="02:35.984">na</span> <span begin="02:35.989" end="02:36.959">nga</span> <span begin="02:36.964" end="02:38.154">ba?</span></p>
+      <p begin="02:40.320" end="02:45.057" itunes:key="L22"><span begin="02:40.320" end="02:40.547">Kung</span> <span begin="02:40.552" end="02:41.801">hindi</span> <span begin="02:41.806" end="02:42.637">na</span> <span begin="02:42.642" end="02:44.913">tayo</span> <span begin="02:44.918" end="02:45.057">magkikita</span></p>
+      <p begin="02:48.010" end="02:53.194" itunes:key="L23"><span begin="02:48.010" end="02:49.120">Nawa</span> <span begin="02:49.125" end="02:50.095">ay</span> <span begin="02:50.100" end="02:53.194">mangyaring</span></p>
+      <p begin="02:54.750" end="02:59.364" itunes:key="L24"><span begin="02:54.750" end="02:55.534">Hilahin</span> <span begin="02:55.539" end="02:56.277">tayo</span> <span begin="02:56.282" end="02:56.324">ng</span> <span begin="02:56.329" end="02:56.510">kamay</span> <span begin="02:56.515" end="02:56.649">ng</span> <span begin="02:56.654" end="02:59.364">Diyos</span></p>
+      <p begin="03:01.840" end="03:06.092" itunes:key="L25"><span begin="03:01.840" end="03:02.021">Sa</span> <span begin="03:02.026" end="03:03.135">isang</span> <span begin="03:03.140" end="03:06.092">pagkikita</span></p>
+      <p begin="03:08.880" end="03:13.826" itunes:key="L26"><span begin="03:08.880" end="03:08.944">Sa</span> <span begin="03:08.949" end="03:11.394">isang</span> <span begin="03:11.399" end="03:13.826">pangitain</span></p>
+      <p begin="03:30.250" end="03:34.927" itunes:key="L27"><span begin="03:30.250" end="03:32.242">Kakalimutan</span> <span begin="03:32.247" end="03:33.218">na</span> <span begin="03:33.223" end="03:34.927">kita</span></p>
+      <p begin="03:37.290" end="03:44.722" itunes:key="L28"><span begin="03:37.290" end="03:38.817">Siguraduhin</span> <span begin="03:38.822" end="03:39.653">mong</span> <span begin="03:39.658" end="03:41.023">hindi</span> <span begin="03:41.028" end="03:41.650">talaga</span> <span begin="03:41.655" end="03:43.183">pwedeng</span> <span begin="03:43.188" end="03:44.722">tayo</span></p>
+      <p begin="03:48.120" end="03:52.057" itunes:key="L29"><span begin="03:48.120" end="03:48.440">Napag-</span> <span begin="03:48.445" end="03:50.159">isipan</span> <span begin="03:50.164" end="03:50.948">mo</span> <span begin="03:50.953" end="03:51.273">na</span> <span begin="03:51.278" end="03:52.057">ba?</span></p>
+      <p begin="03:55.080" end="03:58.795" itunes:key="L30"><span begin="03:55.080" end="03:55.771">Dahil</span> <span begin="03:55.776" end="03:57.675">kakalimutan</span> <span begin="03:57.680" end="03:58.650">na</span> <span begin="03:58.655" end="03:58.795">kita</span></p>
+      <p begin="04:00.930" end="04:01.627" itunes:key="L31"><span begin="04:00.930" end="04:01.529">Heto</span> <span begin="04:01.534" end="04:01.627">na</span></p>
+    </div>
+  </body>
+</tt>
